@@ -1,0 +1,4 @@
+playwright
+httpx
+pyttsx3
+pytest

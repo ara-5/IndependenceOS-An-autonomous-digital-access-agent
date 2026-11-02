@@ -1,0 +1,50 @@
+[
+  {
+    "model": "gemma4:31b-cloud",
+    "success": true,
+    "correct": true,
+    "steps": 15,
+    "asks": 1,
+    "consents": 1,
+    "denied": 0,
+    "bad_output": 0,
+    "bad_action": 0,
+    "seconds": 48.8
+  },
+  {
+    "model": "gemma4:31b-cloud",
+    "success": true,
+    "correct": true,
+    "steps": 15,
+    "asks": 1,
+    "consents": 1,
+    "denied": 0,
+    "bad_output": 0,
+    "bad_action": 0,
+    "seconds": 50.8
+  },
+  {
+    "model": "llama3.2:3b",
+    "success": false,
+    "correct": false,
+    "steps": 25,
+    "asks": 2,
+    "consents": 0,
+    "denied": 0,
+    "bad_output": 0,
+    "bad_action": 13,
+    "seconds": 84.3
+  },
+  {
+    "model": "llama3.2:3b",
+    "success": false,
+    "correct": false,
+    "steps": 25,
+    "asks": 10,
+    "consents": 0,
+    "denied": 0,
+    "bad_output": 0,
+    "bad_action": 0,
+    "seconds": 87.2
+  }
+]
