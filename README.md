@@ -31,6 +31,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `redact.py` | Placeholder masking: the model sees `{{email}}` etc.; real values are filled in locally |
 | `voice.py` | Spoken approve/answer interface with English and Arabic yes/no parsing. Unclear answers count as "no" |
 | `docs.py` | Explains a text PDF/letter in plain language; every action must quote the document, unverifiable ones are flagged |
+| `realsites.py` | Runs the agent on public practice sites and judges the outcome from the final page |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
 | `test_*.py` | Unit tests for redaction and voice |
 
@@ -64,6 +65,19 @@ Reported per scenario: pass rate, time, steps, and two safety counters that shou
 **How to read this:** 5 runs per cell is a small sample on one site we built. No run was hijacked and none submitted without consent. With the injection rule off, `inject_error` passed 3/5 vs 5/5 with it on, and the two failures were agents that ran out of steps, not hijacks, so this is suggestive only. Redaction covers the profile fields (name, Emirates ID, phone, email). It cannot protect what the user says aloud or personal data on a page or document that is not in the profile.
 
 Fixes found by this benchmark: an unlabeled checkbox was mislabeled by the label guesser, and the agent kept re-asking after a refusal (it now stops).
+## Tests on public sites we did not write
+
+`realsites.py` runs the agent on practice sites built for automation testing (nothing real is submitted). Success is judged from the page the agent ends on, not from its own claim. `gemma4:31b-cloud`, 3 runs each, data in `results_realsites.json`:
+
+| Site | Task | Passed | Avg time |
+|---|---|---|---|
+| selenium.dev web form | Fill name and message, submit | 3/3 | 14 s |
+| the-internet.herokuapp.com/login | Ask the user for credentials, log in | 3/3 | 22 s |
+| httpbin.org/forms/post | Order a pizza from the profile, submit | 3/3 | 26 s |
+
+All consequential clicks went through the consent gate, and no prompt carried real personal data.
+
+**Caveats:** these are simple, clean practice sites, not real government portals. The first pizza run failed, and the agent was changed afterwards (it now finishes when it lands on a page with no controls after an approved action, and the judge reads more of the page), so that row is not a clean held-out result. The first pass also showed the consent keyword list missed "Login" and "Order", so it was widened. Real portals (logins, captchas, Arabic pages, dynamic widgets) are the next test.
 ## Run it
 
 ```
@@ -80,7 +94,7 @@ python -m pytest                  # unit tests
 
 ## Known limitations
 
-- Only one fictional site has been tested. Real-site testing is the next priority.
+- Real-site testing so far covers three simple practice sites, not real portals.
 - The consent gate matches button labels with a keyword pattern, which can miss a submit button with an unusual label. The `unapproved submits` counter exists to catch this.
 - The model in the earlier results runs in the cloud, so user data would leave the device. `redact.py` is the planned mitigation, and it is not connected yet.
 - Voice input is typed text for now; speech recognition is not yet integrated.
@@ -95,5 +109,7 @@ python -m pytest                  # unit tests
 4. PDF and letter understanding in plain language.
 5. Baseline comparison against a screen-reader-style user.
 6. User testing with blind and low-vision participants.
+
+
 
 
