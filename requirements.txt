@@ -3,3 +3,5 @@ httpx
 pyttsx3
 pytest
 pypdf
+faster-whisper
+sounddevice

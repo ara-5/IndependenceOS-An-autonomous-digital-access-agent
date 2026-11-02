@@ -32,6 +32,8 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `voice.py` | Spoken approve/answer interface with English and Arabic yes/no parsing. Unclear answers count as "no" |
 | `docs.py` | Explains a text PDF/letter in plain language; every action must quote the document, unverifiable ones are flagged |
 | `realsites.py` | Runs the agent on public practice sites and judges the outcome from the final page |
+| `stt.py` | Local speech-to-text (faster-whisper); audio never leaves the device |
+| `demo.py` | Spoken end-to-end demo: reads a letter aloud, then does the task with spoken consent (`--typed` for keyboard) |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
 | `test_*.py` | Unit tests for redaction and voice |
 
@@ -97,8 +99,8 @@ python -m pytest                  # unit tests
 - Real-site testing so far covers three simple practice sites, not real portals.
 - The consent gate matches button labels with a keyword pattern, which can miss a submit button with an unusual label. The `unapproved submits` counter exists to catch this.
 - The model in the earlier results runs in the cloud, so user data would leave the device. `redact.py` is the planned mitigation, and it is not connected yet.
-- Voice input is typed text for now; speech recognition is not yet integrated.
-- No document (PDF) understanding yet.
+- Local speech recognition (`stt.py`, faster-whisper) is verified on synthesized speech only. It has not been tested with a real microphone, accents or noise, and not with Arabic.
+- Document understanding (`docs.py`) handles text PDFs only (no scanned/OCR), reads the first ~6000 characters, and has been tried on one sample letter.
 - Not yet tested with blind or low-vision users. That is required before any claim about real-world usefulness.
 
 ## Roadmap
@@ -109,6 +111,7 @@ python -m pytest                  # unit tests
 4. PDF and letter understanding in plain language.
 5. Baseline comparison against a screen-reader-style user.
 6. User testing with blind and low-vision participants.
+
 
 
 
