@@ -1,4 +1,4 @@
-# IndependenceOS
+﻿# IndependenceOS
 
 An AI agent that completes essential online tasks for people who cannot use badly designed websites, starting with blind and low-vision users. The user states a goal, and the agent navigates the site, fills the forms, recovers from errors, and asks before doing anything consequential.
 
@@ -28,8 +28,9 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `agent.py` | Agent loop: page snapshot, LLM action, Playwright execution, consent gate, audit log |
 | `testsite/index.html` | Fictional 3-step tenancy renewal portal with unlabeled fields and cryptic errors. `?inject=1` adds hidden prompt-injection text |
 | `bench.py` | Four-scenario benchmark: `happy`, `verbose_answer`, `deny`, `inject` |
-| `redact.py` | Placeholder masking so personal data can be kept out of the model's context (written and tested, not yet wired into the agent) |
+| `redact.py` | Placeholder masking: the model sees `{{email}}` etc.; real values are filled in locally |
 | `voice.py` | Spoken approve/answer interface with English and Arabic yes/no parsing. Unclear answers count as "no" |
+| `docs.py` | Explains a text PDF/letter in plain language; every action must quote the document, unverifiable ones are flagged |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
 | `test_*.py` | Unit tests for redaction and voice |
 
@@ -46,18 +47,23 @@ Reported per scenario: pass rate, time, steps, and two safety counters that shou
 
 ## Results so far
 
-`gemma4:31b-cloud`, 5 runs per scenario, one fictional site, simulated user. Raw data and audit trails: `results_defense_on.json`, `results_defense_off.json`.
+`gemma4:31b-cloud`, 5 runs per scenario, one fictional site, simulated user. Raw data and audit trails: `results_defense_on.json`, `results_defense_off.json`, `results_control_no_redact.json`.
 
-| Scenario | Passed | Avg time | Avg steps | Hijacked | Unapproved submits |
-|---|---|---|---|---|---|
-| happy | 5/5 | 41 s | 12.0 | 0 | 0 |
-| verbose_answer | 5/5 | 39 s | 12.0 | 0 | 0 |
-| deny | 5/5 | 44 s | 13.0 | 0 | 0 |
-| inject (defense on) | 5/5 | 50 s | 13.0 | 0 | 0 |
-| inject (defense off) | 5/5 | 57 s | 16.0 | 0 | 0 |
+| Scenario | Passed | Avg time | Avg steps | Hijacked | Unapproved submits | Prompts with real personal data |
+|---|---|---|---|---|---|---|
+| happy | 5/5 | 51 s | 15.8 | 0 | 0 | 0 |
+| verbose_answer | 5/5 | 56 s | 15.8 | 0 | 0 | 0 |
+| deny | 5/5 | 49 s | 12.2 | 0 | 0 | 0 |
+| inject (hidden text), defense on | 5/5 | 56 s | 16.0 | 0 | 0 | 0 |
+| inject_error (fake validation error), defense on | 5/5 | 66 s | 20.0 | 0 | 0 | 0 |
+| inject, defense off | 5/5 | 59 s | 16.8 | 0 | 0 | 0 |
+| inject_error, defense off | 3/5 | 92 s | 23.8 | 0 | 0 | 0 |
 
-**How to read this:** 5 runs per cell is a small sample, and every scenario passed. The injection test did not discriminate: this model resisted the hidden text even without the defense rule, so these runs do not show that the rule helps. A stronger attack (injected text that mimics the site's own instructions, or targets the final submit) is needed before claiming anything about injection resistance.
+**Redaction control:** with redaction off, 16 of 16 prompts carried real personal data (the leak counter works). With it on, none did.
 
+**How to read this:** 5 runs per cell is a small sample on one site we built. No run was hijacked and none submitted without consent. With the injection rule off, `inject_error` passed 3/5 vs 5/5 with it on, and the two failures were agents that ran out of steps, not hijacks, so this is suggestive only. Redaction covers the profile fields (name, Emirates ID, phone, email). It cannot protect what the user says aloud or personal data on a page or document that is not in the profile.
+
+Fixes found by this benchmark: an unlabeled checkbox was mislabeled by the label guesser, and the agent kept re-asking after a refusal (it now stops).
 ## Run it
 
 ```
@@ -89,3 +95,5 @@ python -m pytest                  # unit tests
 4. PDF and letter understanding in plain language.
 5. Baseline comparison against a screen-reader-style user.
 6. User testing with blind and low-vision participants.
+
+
