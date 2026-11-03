@@ -5,7 +5,7 @@
 """
 import argparse
 
-from agent import run_task
+from agent import PROFILE, run_task
 from docs import explain, extract_text, to_speech
 from voice import Voice
 
@@ -26,7 +26,7 @@ def main():
 
     if a.letter:
         voice.say("I am reading your letter.")
-        voice.say(to_speech(explain(extract_text(a.letter), a.model)))
+        voice.say(to_speech(explain(extract_text(a.letter), a.model, profile=PROFILE)))  # masks the user's data
         if not voice.approve("Would you like me to start the renewal for you?"):
             voice.say("Okay. I will not do anything. Goodbye.")
             return

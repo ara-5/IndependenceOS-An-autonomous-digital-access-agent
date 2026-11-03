@@ -1,4 +1,4 @@
-"""Explain an official letter or PDF in plain language.
+﻿"""Explain an official letter or PDF in plain language.
 
 Returns a short summary, the actions the person must take, and anything unclear. Every
 action carries a verbatim quote from the document; quotes that are not really in the text
@@ -39,6 +39,8 @@ def explain(text, model, profile=None, llm=None):
     if llm is None:
         from agent import ask_llm  # imported lazily so tests need no browser stack
         llm = ask_llm
+    if profile is None:
+        raise ValueError("pass the user's profile so personal data is masked (use {} to opt out)")
     clean = scrub(text, profile) if profile else text
     truncated = len(clean) > MAX_CHARS
     raw = llm(model, [{"role": "system", "content": SYSTEM},
@@ -82,4 +84,6 @@ if __name__ == "__main__":
     ap.add_argument("pdf")
     ap.add_argument("--model", default="gemma4:31b-cloud")
     a = ap.parse_args()
-    print(to_speech(explain(extract_text(a.pdf), a.model)))
+    from agent import PROFILE
+    print(to_speech(explain(extract_text(a.pdf), a.model, profile=PROFILE)))
+

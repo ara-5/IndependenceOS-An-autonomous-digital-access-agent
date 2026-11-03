@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IndependenceOS Mission Control</title>
+<style>
+  :root { --bg:#070b14; --panel:#0e1627; --line:#26344f; --text:#eaf1ff; --dim:#a9b8d6; --accent:#5ee7ff; --ok:#6dffb0; --warn:#ffd166; --bad:#ff7a90; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:radial-gradient(1200px 700px at 50% -10%, #12224a 0%, var(--bg) 60%); color:var(--text);
+         font:20px/1.5 system-ui, "Segoe UI", sans-serif; min-height:100vh; }
+  main { max-width:56rem; margin:0 auto; padding:2rem 1.25rem 4rem; }
+  h1 { font-size:1.1rem; letter-spacing:.18em; text-transform:uppercase; color:var(--dim); font-weight:600; margin:0 0 1.5rem; }
+  .hero { display:flex; align-items:center; gap:1.5rem; margin-bottom:1.5rem; }
+  .orb { width:84px; height:84px; border-radius:50%; flex:none; background:radial-gradient(circle at 35% 30%, #fff, var(--accent) 35%, #0a3d6b 80%);
+         box-shadow:0 0 40px 6px rgba(94,231,255,.45); }
+  .orb.working { animation:pulse 1.4s ease-in-out infinite; }
+  .orb.waiting { background:radial-gradient(circle at 35% 30%, #fff, var(--warn) 35%, #7a4a00 85%); box-shadow:0 0 44px 8px rgba(255,209,102,.55); animation:pulse .9s ease-in-out infinite; }
+  .orb.done { background:radial-gradient(circle at 35% 30%, #fff, var(--ok) 35%, #0b5a38 85%); box-shadow:0 0 40px 6px rgba(109,255,176,.45); }
+  .orb.failed { background:radial-gradient(circle at 35% 30%, #fff, var(--bad) 35%, #6b1226 85%); box-shadow:0 0 40px 6px rgba(255,122,144,.45); }
+  @keyframes pulse { 50% { transform:scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) { .orb { animation:none !important; } }
+  #status { font-size:1.6rem; font-weight:700; margin:0; }
+  #sub { color:var(--dim); margin:.15rem 0 0; font-size:1rem; }
+  button { font:inherit; font-weight:700; border-radius:14px; border:2px solid var(--line); background:var(--panel); color:var(--text); padding:.8rem 1.4rem; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  :focus-visible { outline:4px solid var(--accent); outline-offset:3px; }
+  #start { background:var(--accent); color:#04121c; border-color:var(--accent); font-size:1.2rem; }
+  .row { display:flex; gap:.8rem; flex-wrap:wrap; margin:1rem 0; }
+  .card { background:var(--panel); border:2px solid var(--warn); border-radius:18px; padding:1.25rem; margin:1rem 0; box-shadow:0 0 30px rgba(255,209,102,.18); }
+  .card h2 { margin:0 0 .5rem; font-size:1rem; color:var(--warn); letter-spacing:.12em; text-transform:uppercase; }
+  .card p { margin:.2rem 0 1rem; font-size:1.2rem; }
+  .yes { background:var(--ok); color:#04170d; border-color:var(--ok); font-size:1.3rem; min-width:9rem; }
+  .no { background:var(--bad); color:#25030b; border-color:var(--bad); font-size:1.3rem; min-width:9rem; }
+  input[type=text] { font:inherit; padding:.8rem 1rem; border-radius:12px; border:2px solid var(--line); background:#0a1120; color:var(--text); width:min(30rem,100%); }
+  #feed { list-style:none; padding:0; margin:1.5rem 0 0; border-top:1px solid var(--line); }
+  #feed li { padding:.55rem 0; border-bottom:1px solid var(--line); display:flex; gap:.9rem; }
+  #feed time { color:var(--dim); font-variant-numeric:tabular-nums; flex:none; width:3.6rem; font-size:.9rem; padding-top:.15rem; }
+  #feed .who { color:var(--accent); font-weight:700; }
+  #feed .you { color:var(--ok); font-weight:700; }
+  .hint { color:var(--dim); font-size:.95rem; }
+  label.opt { display:inline-flex; gap:.5rem; align-items:center; color:var(--dim); font-size:1rem; }
+  .sr { position:absolute; left:-9999px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IndependenceOS &middot; Mission Control</h1>
+
+  <div class="hero">
+    <div id="orb" class="orb" aria-hidden="true"></div>
+    <div>
+      <p id="status" role="status">Ready</p>
+      <p id="sub">I do the website for you, and I ask before anything important.</p>
+    </div>
+  </div>
+
+  <div class="row">
+    <button id="start">Start the tenancy renewal</button>
+    <label class="opt"><input type="checkbox" id="speak" checked> Read everything aloud</label>
+  </div>
+  <p class="hint">Keyboard: <kbd>Y</kbd> yes, <kbd>N</kbd> no, <kbd>M</kbd> speak your answer (on-device microphone).</p>
+
+  <div id="prompt"></div>
+
+  <h2 class="sr">Activity log</h2>
+  <ol id="feed" aria-label="Activity log"></ol>
+  <div id="live" class="sr" aria-live="assertive" aria-atomic="true"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const feed = $('feed'), orb = $('orb'), statusEl = $('status'), promptEl = $('prompt'), live = $('live');
+let current = null;              // the open question, if any
+const t0 = Date.now();
+
+function stamp() { const s = Math.round((Date.now() - t0) / 1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+function setState(cls, text, sub) { orb.className = 'orb ' + cls; statusEl.textContent = text; if (sub) $('sub').textContent = sub; }
+
+function log(who, text, cls) {
+  const li = document.createElement('li');
+  li.innerHTML = `<time>${stamp()}</time><span><span class="${cls || 'who'}"></span> <span class="t"></span></span>`;
+  li.querySelector('.' + (cls || 'who')).textContent = who;
+  li.querySelector('.t').textContent = text;
+  feed.prepend(li);
+}
+
+// Speech output uses on-device voices only, so nothing is sent to a cloud voice service.
+function say(text) {
+  live.textContent = '';          // re-trigger the live region even for repeated text
+  setTimeout(() => live.textContent = text, 30);
+  if (!$('speak').checked || !('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  const local = speechSynthesis.getVoices().filter(v => v.localService);
+  if (local.length) u.voice = local.find(v => v.lang.startsWith('en')) || local[0];
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+const YES = ['yes','yeah','yep','ok','okay','sure','confirm','approve','go ahead','do it','نعم','ايوه','أيوه','موافق','تمام'];
+const NO = ['no','nope','stop','cancel',"don't",'do not','never','wait','لا','لأ','توقف','الغاء','إلغاء'];
+function yesNo(text) {   // "no" wins over "yes": a wrong approval is the costly mistake
+  const t = ' ' + text.toLowerCase().replace(/[^\p{L}\p{N}\s']/gu, ' ') + ' ';
+  const has = list => list.some(w => t.includes(' ' + w + ' '));
+  return has(NO) ? false : has(YES) ? true : null;
+}
+
+async function send(value) {
+  if (!current) return;
+  const id = current.id; current = null; promptEl.innerHTML = '';
+  speechSynthesis && speechSynthesis.cancel();
+  setState('working', 'Working', 'Thank you. Continuing.');   // before the call: the final event may arrive first
+  await fetch('/reply', { method:'POST', body: JSON.stringify({ id, value }) });
+}
+
+function showConsent(ev) {
+  current = { id: ev.id, kind: 'consent' };
+  setState('waiting', 'I need your OK', 'Nothing happens until you answer.');
+  promptEl.innerHTML = `<div class="card" role="alertdialog" aria-labelledby="ct" aria-describedby="cq">
+    <h2 id="ct">Permission needed</h2><p id="cq"></p>
+    <div class="row"><button class="yes" id="y">Yes, go ahead</button><button class="no" id="n">No, stop</button>
+    <button id="m">Speak your answer</button></div></div>`;
+  $('cq').textContent = ev.text;
+  $('y').onclick = () => { log('You', 'Yes', 'you'); send(true); };
+  $('n').onclick = () => { log('You', 'No', 'you'); send(false); };
+  $('m').onclick = listenAnswer;
+  $('n').focus();                 // default focus on the safe choice
+  say(ev.text + ' Please say yes or no.');
+}
+
+function showAsk(ev) {
+  current = { id: ev.id, kind: 'ask' };
+  setState('waiting', 'I have a question', 'I will not guess.');
+  promptEl.innerHTML = `<div class="card" role="dialog" aria-labelledby="at" aria-describedby="aq">
+    <h2 id="at">Question for you</h2><p id="aq"></p>
+    <form id="f" class="row"><label class="sr" for="ans">Your answer</label><input id="ans" type="text" autocomplete="off">
+    <button type="submit" class="yes">Send</button><button type="button" id="m">Speak your answer</button></form></div>`;
+  $('aq').textContent = ev.text;
+  $('f').onsubmit = e => { e.preventDefault(); const v = $('ans').value.trim(); if (v) { log('You', v, 'you'); send(v); } };
+  $('m').onclick = listenAnswer;
+  $('ans').focus();
+  say(ev.text);
+}
+
+async function listenAnswer() {
+  if (!current) return;
+  setState('waiting', 'Listening…', 'Speak now. Audio stays on this computer.');
+  const r = await (await fetch('/listen', { method:'POST', body:'{}' })).json();
+  if (!r.text) { say(r.error || 'I did not hear anything.'); setState('waiting', 'I am waiting', 'You can also type or press Y or N.'); return; }
+  log('Heard', r.text, 'who');
+  if (current.kind === 'consent') {
+    const v = yesNo(r.text);
+    if (v === null) { say('I did not catch a clear yes or no.'); return; }
+    log('You', v ? 'Yes' : 'No', 'you'); send(v);
+  } else { log('You', r.text, 'you'); send(r.text); }
+}
+
+document.addEventListener('keydown', e => {
+  if (!current || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (current.kind === 'consent' && k === 'y') { log('You', 'Yes', 'you'); send(true); }
+  else if (current.kind === 'consent' && k === 'n') { log('You', 'No', 'you'); send(false); }
+  else if (k === 'm') listenAnswer();
+});
+
+const es = new EventSource('/events');
+es.onmessage = m => {
+  const ev = JSON.parse(m.data);
+  if (ev.type === 'say') { log('Agent', ev.text); say(ev.text); }
+  else if (ev.type === 'consent') { log('Agent', 'Asks permission: ' + ev.text); showConsent(ev); }
+  else if (ev.type === 'ask') { log('Agent', 'Asks: ' + ev.text); showAsk(ev); }
+  else if (ev.type === 'finished') {
+    setState(ev.ok ? 'done' : 'failed', ev.ok ? 'Done' : 'Stopped', ev.text);
+    log('Agent', ev.text); say(ev.text); $('start').disabled = false; $('start').textContent = 'Start again';
+  }
+};
+$('start').onclick = async () => {
+  $('start').disabled = true; feed.innerHTML = '';
+  setState('working', 'Working', 'I will narrate what I do.');
+  await fetch('/start', { method:'POST', body:'{}' });
+};
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
+</script>
+</body>
+</html>

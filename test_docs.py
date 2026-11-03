@@ -1,4 +1,4 @@
-import json
+﻿import json
 
 from docs import explain, extract_text, to_speech
 
@@ -35,13 +35,13 @@ def test_quotes_are_verified_against_the_document():
                           "quote": "You must renew it online  before 15 December 2026"},
                          {"what": "Pay a 500 AED fee", "deadline": None, "quote": "pay a fee of 500 AED"}],
              "unclear": []}
-    r = explain(LETTER, "m", llm=fake_llm(reply))
+    r = explain(LETTER, "m", profile={}, llm=fake_llm(reply))
     assert [a["verified"] for a in r["actions"]] == [True, False]
 
 
 def test_unverified_action_is_flagged_when_spoken():
     reply = {"summary": "S.", "actions": [{"what": "Pay a fee", "deadline": None, "quote": "made up"}], "unclear": ["amount?"]}
-    spoken = to_speech(explain(LETTER, "m", llm=fake_llm(reply)))
+    spoken = to_speech(explain(LETTER, "m", profile={}, llm=fake_llm(reply)))
     assert "could not confirm" in spoken and "amount?" in spoken
 
 
@@ -54,5 +54,6 @@ def test_personal_data_is_masked_before_the_model_sees_it():
 
 
 def test_long_documents_are_truncated_and_say_so():
-    r = explain("x " * 5000, "m", llm=fake_llm({"summary": "S", "actions": [], "unclear": []}))
+    r = explain("x " * 5000, "m", profile={}, llm=fake_llm({"summary": "S", "actions": [], "unclear": []}))
     assert r["truncated"] and "only read the first part" in to_speech(r)
+

@@ -14,6 +14,12 @@ def test_unclear_and_mixed_answers_are_never_approval():
     assert parse_yes_no("yes... no wait") is False  # the cautious reading wins
 
 
+def test_phrases_match_whole_words_only():
+    assert parse_yes_no("undo it") is None
+    assert parse_yes_no("do it") is True
+    assert parse_yes_no("please do not") is False
+
+
 def _voice(replies):
     it = iter(replies)
     return Voice(listen=lambda: next(it), speak=lambda t: None)

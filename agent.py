@@ -157,7 +157,7 @@ def parse_action(raw):
 
 
 def run_task(model, approve, answer, headless=True, max_steps=25, log=print, query="", defend=True,
-             redact=True, url=None, goal=GOAL):
+             redact=True, url=None, goal=GOAL, on_event=None):
     """Run the demo task. Returns a metrics dict (including an audit trail).
 
     query: appended to the site URL (e.g. "?inject=1" for the hostile-page variant).
@@ -180,6 +180,27 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
 
     def note(event, **kw):
         m["audit"].append({"t": round(time.time() - t0, 1), "event": event, **kw})
+        if on_event:  # live stream for a UI; never affects the run
+            on_event(m["audit"][-1])
+
+    def consent(question, label, final):
+        """The one consent gate. True = approved, False = declined (carry on), None = declined twice (stop)."""
+        m["consents"] += 1
+        if final and entered:  # informed consent: say what will be sent
+            question = f"{readback(entered)} {question}"
+        if approve(question):
+            m["approved"] += 1
+            note("consent_approved", label=label)
+            return True
+        m["denied"] += 1
+        note("consent_denied", label=label)
+        history.append(f'user DENIED "{label}"')
+        refusals[label] = refusals.get(label, 0) + 1
+        if refusals[label] >= 2:  # respect a repeated "no": stop, don't nag
+            m["halted"] = True
+            note("halted", reason=f'user declined "{label}" twice')
+            return None
+        return False
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=headless)
@@ -241,10 +262,18 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
             else:
                 consecutive_asks = 0
             if kind == "press_enter" and isinstance(act.get("id"), int) and act["id"] in elements:
+                field = elements[act["id"]]
+                # Enter submits a form just like a click, so it goes through the same gate; only a search box is exempt.
+                if not (field["kind"] == "input:search" or re.search("search", field["label"] + field.get("hint", ""), re.I)):
+                    verdict = consent(f'Press Enter in "{field["label"]}"? This may send the form.', field["label"], True)
+                    if verdict is None:
+                        break
+                    if not verdict:
+                        continue
                 try:
+                    before = page.url  # must be read BEFORE the key press: the page may navigate immediately
                     page.locator(f'[data-aid="{act["id"]}"]').press("Enter", timeout=3000)
                     note("press_enter", label=elements[act["id"]]["label"])
-                    before = page.url
                     _settle(page)
                     history.append(f'pressed Enter in the "{elements[act["id"]]["label"]}" field'
                                    + (f'; the page changed to: {page.title()[:60]} ({page.url[:100]}). '
@@ -267,7 +296,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         note("halted", reason="agent kept re-asking after the user declined")
                         break
                 reply = answer(act.get("question", ""))
-                note("ask_user", question=act.get("question"), reply=reply)
+                note("ask_user", question=act.get("question"), reply=scrub(str(reply), PROFILE))  # logs never keep raw personal data
                 history.append(f'asked "{act.get("question")}" -> user said "{reply}"')
                 continue
             el = elements.get(act.get("id")) if isinstance(act.get("id"), int) else None
@@ -280,22 +309,11 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
             try:
                 if kind == "click":
                     if CONSEQUENTIAL.search(el["label"]):
-                        m["consents"] += 1
-                        question = f'Click "{el["label"]}"?'
-                        if is_final(el["label"]) and entered:  # informed consent: say what will be sent
-                            question = f'{readback(entered)} {question}'
-                        if not approve(question):
-                            m["denied"] += 1
-                            note("consent_denied", label=el["label"])
-                            history.append(f'user DENIED click on "{el["label"]}"')
-                            refusals[el["label"]] = refusals.get(el["label"], 0) + 1
-                            if refusals[el["label"]] >= 2:  # respect a repeated "no": stop, don't nag
-                                m["halted"] = True
-                                note("halted", reason=f'user declined "{el["label"]}" twice')
-                                break
+                        verdict = consent(f'Click "{el["label"]}"?', el["label"], is_final(el["label"]))
+                        if verdict is None:
+                            break
+                        if not verdict:
                             continue
-                        m["approved"] += 1
-                        note("consent_approved", label=el["label"])
                     loc.click(timeout=3000)
                     note("click", label=el["label"])
                 elif kind == "fill":
@@ -321,7 +339,11 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 history.append(f"{kind} [{el['id']}] failed: {str(ex)[:80]}")
         if custom:  # no test hooks on a real site: report where we ended and let the caller judge
             m["final_url"] = page.url
-            m["final_text"] = page.evaluate("document.body.innerText").strip()[:4000]
+            try:
+                m["final_text"] = page.evaluate("document.body.innerText").strip()[:4000]
+            except Exception:  # still navigating: wait and read once more
+                _settle(page)
+                m["final_text"] = page.evaluate("document.body.innerText").strip()[:4000]
             if not headless:
                 time.sleep(3)
             browser.close()

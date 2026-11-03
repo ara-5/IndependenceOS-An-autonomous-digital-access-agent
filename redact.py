@@ -25,10 +25,20 @@ def mask_profile(profile):
 def scrub(text, profile):
     """Replace any real sensitive value found in text (page content) with its placeholder."""
     for field in SENSITIVE:
-        value = profile.get(field)
-        if value:
-            text = text.replace(value, placeholder(field))
+        for variant in _variants(profile.get(field)):
+            text = text.replace(variant, placeholder(field))
     return text
+
+
+def _variants(value):
+    """The stored form plus the digits-only form (pages often echo phone/ID without dashes, spaces or +)."""
+    if not value:
+        return []
+    out = [value]
+    digits = re.sub(r"\D", "", value)
+    if len(digits) >= 9 and digits != value:  # only long digit runs, so short numbers are never rewritten
+        out.append(digits)
+    return out
 
 
 def restore(value, profile):
@@ -38,4 +48,4 @@ def restore(value, profile):
 
 def leaked(text, profile):
     """Return the sensitive fields whose real value appears in text (for tests and prompt audits)."""
-    return [f for f in SENSITIVE if profile.get(f) and profile[f] in text]
+    return [f for f in SENSITIVE if any(v in text for v in _variants(profile.get(f)))]

@@ -18,6 +18,13 @@ def test_scrub_removes_values_echoed_by_the_page():
     assert "{{emirates_id}}" in out
 
 
+def test_scrub_catches_digits_only_forms():
+    page = "ID 784199012345671 phone 971501234567"
+    out = scrub(page, P)
+    assert not leaked(out, P) and "{{emirates_id}}" in out and "{{mobile}}" in out
+    assert leaked(page, P) == ["emirates_id", "mobile"]
+
+
 def test_restore_round_trip_and_unknown_placeholder():
     assert restore("{{email}}", P) == P["email"]
     assert restore("{{nope}}", P) == "{{nope}}"

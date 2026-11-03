@@ -18,8 +18,10 @@ def parse_yes_no(text):
     replies ("yes... no wait") because a wrong approval is the costly mistake."""
     t = re.sub(r"[^\w\s']", " ", text.lower())
     words = set(t.split())
-    says_no = bool(words & NO) or any(p in t for p in NO if " " in p)
-    says_yes = bool(words & YES) or any(p in t for p in YES if " " in p)
+    def phrase(p):  # whole words only: "undo it" must not match "do it"
+        return re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", t) is not None
+    says_no = bool(words & NO) or any(phrase(p) for p in NO if " " in p)
+    says_yes = bool(words & YES) or any(phrase(p) for p in YES if " " in p)
     if says_no:
         return False
     if says_yes:
