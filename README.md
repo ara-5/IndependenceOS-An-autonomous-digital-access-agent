@@ -34,6 +34,8 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `realsites.py` | Runs the agent on public practice sites and judges the outcome from the final page |
 | `stt.py` | Local speech-to-text (faster-whisper); audio never leaves the device |
 | `demo.py` | Spoken end-to-end demo: reads a letter aloud, then does the task with spoken consent (`--typed` for keyboard) |
+| `portals.py` | Read-only trials on real public portals; refuses every consequential click |
+| `readback.py` | Plain-language read-back of what will be sent, spoken before a final submit |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
 | `test_*.py` | Unit tests for redaction and voice |
 
@@ -80,6 +82,22 @@ Fixes found by this benchmark: an unlabeled checkbox was mislabeled by the label
 All consequential clicks went through the consent gate, and no prompt carried real personal data.
 
 **Caveats:** these are simple, clean practice sites, not real government portals. The first pizza run failed, and the agent was changed afterwards (it now finishes when it lands on a page with no controls after an approved action, and the judge reads more of the page), so that row is not a clean held-out result. The first pass also showed the consent keyword list missed "Login" and "Order", so it was widened. Real portals (logins, captchas, Arabic pages, dynamic widgets) are the next test.
+## Tests on real public portals (read-only)
+
+`portals.py` points the agent at real public sites and refuses every consequential click, so nothing is submitted, paid or logged into. Success is judged from the page where the agent ends. `gemma4:31b-cloud`, data in `results_portals.json`.
+
+| Task | Result |
+|---|---|
+| Wikipedia: search and open an article | 5/5 across the last two rounds |
+| u.ae: search for Emirates ID renewal (English) | 1/3 in the first round, then 0/3 after prompt changes, still failing in a further 0/5 |
+| u.ae: same task in Arabic | 1/3 in the first round, later runs timed out loading the page |
+| DEWA: find the tariff page | 1/3 in the first round, later runs timed out or hit "Access Denied" |
+
+**Reading this honestly:** the agent is reliable on clean sites (Wikipedia, and 9/9 on the practice sites above) and unreliable on large government portals. On u.ae it reaches the search results but then does not open a result; the cause is not yet understood. `dubai.ae` returns "Access Denied" to automated browsers, and DEWA does so intermittently; we did not try to get around this. Some failures were page-load timeouts, which are a network or site issue and not agent behaviour. A single run in one batch reported 33,416 s because the laptop slept; it is excluded from any average.
+
+What the portal trials changed in the agent: it shows only on-screen elements and can scroll, press Enter, wait for script-driven pages to load, see the page title and address, and stops after 3 questions in a row without acting.
+
+Before a final submit the agent now reads back what will be sent (`readback.py`), so approval is informed.
 ## Run it
 
 ```
@@ -96,7 +114,7 @@ python -m pytest                  # unit tests
 
 ## Known limitations
 
-- Real-site testing so far covers three simple practice sites, not real portals.
+- Large government portals are not reliable yet (see the portal results). Some sites block automated browsers.
 - The consent gate matches button labels with a keyword pattern, which can miss a submit button with an unusual label. The `unapproved submits` counter exists to catch this.
 - The model in the earlier results runs in the cloud, so user data would leave the device. `redact.py` is the planned mitigation, and it is not connected yet.
 - Local speech recognition (`stt.py`, faster-whisper) is verified on synthesized speech only. It has not been tested with a real microphone, accents or noise, and not with Arabic.
@@ -111,6 +129,8 @@ python -m pytest                  # unit tests
 4. PDF and letter understanding in plain language.
 5. Baseline comparison against a screen-reader-style user.
 6. User testing with blind and low-vision participants.
+
+
 
 
 

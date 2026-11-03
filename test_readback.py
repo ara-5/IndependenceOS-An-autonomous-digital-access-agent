@@ -1,0 +1,21 @@
+from readback import is_final, readback
+
+
+def test_final_actions_are_detected():
+    assert is_final("Confirm and submit") and is_final("Place order") and is_final("Login")
+    assert not is_final("Continue ›") and not is_final("I agree to the renewal terms")
+
+
+def test_readback_lists_entered_values():
+    s = readback({"Full name": "Amira Hassan", "Annual rent (AED)": "85000"})
+    assert s == "This will send: Full name: Amira Hassan, Annual rent (AED): 85000."
+
+
+def test_empty_values_and_nothing_entered():
+    assert readback({}) == ""
+    assert readback({"Notes": "  "}) == ""
+
+
+def test_long_forms_are_trimmed_not_dropped_silently():
+    s = readback({f"f{i}": str(i) for i in range(15)})
+    assert "and 3 earlier items" in s
