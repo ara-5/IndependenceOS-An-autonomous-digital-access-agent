@@ -7,6 +7,7 @@ requested from the user instead of guessed.
 """
 import argparse
 import json
+import os
 import re
 import time
 from pathlib import Path
@@ -80,10 +81,12 @@ SNAPSHOT_JS = """
   document.querySelectorAll('[data-aid]').forEach(e => e.removeAttribute('data-aid'));
   // Big pages: show only what is on screen (the agent scrolls to see more), like a person would.
   const crowded = document.querySelectorAll(sel).length > 40;
+  let below = 0;
   document.querySelectorAll(sel).forEach(el => {
     if (!el.getClientRects().length) return;
     if (crowded) {
       const r = el.getBoundingClientRect();
+      if (r.top > window.innerHeight) below++;
       if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return;
       if (out.length >= 60) return;
     }
@@ -105,7 +108,7 @@ SNAPSHOT_JS = """
   // Prefer the main content so a long navigation menu does not crowd out what the page is about.
   const main = document.querySelector('main, [role=main]');
   const body = ((main && main.innerText.trim().length > 80) ? main.innerText : document.body.innerText);
-  return { elements: out, text: body.slice(0, 900) };
+  return { elements: out, text: body.slice(0, 900), below };
 }
 """
 
@@ -119,10 +122,13 @@ def describe(e):
 
 
 def ask_llm(model, messages):
+    options = {"temperature": 0, "num_ctx": 8192}
+    if os.environ.get("AGENT_CPU_ONLY"):  # on-device run on a small GPU: keep every layer on the CPU
+        options["num_gpu"] = 0
     r = httpx.post(
         OLLAMA_URL,
         json={"model": model, "messages": messages, "stream": False, "format": "json",
-              "options": {"temperature": 0, "num_ctx": 8192}},
+              "options": options},
         timeout=600,
     )
     if r.status_code >= 400:
@@ -200,6 +206,8 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                       f"CURRENT PAGE: {page.title()[:80]} ({page.url[:120]})\n"
                       f"PAGE TEXT:\n{snap['text']}\n\nELEMENTS:\n"
                       + "\n".join(describe(e) for e in snap["elements"])
+                      + (f"\n({snap['below']} more elements below the visible area: scroll down to reach them)"
+                         if snap.get("below") else "")
                       + "\n\nRECENT ACTIONS:\n" + ("\n".join(history[-6:]) or "(none)")
                       + "\n\nNext action as JSON:")
             if redact:  # final guard: page text, field values and the user's replies are all scrubbed
@@ -262,6 +270,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
             el = elements.get(act.get("id")) if isinstance(act.get("id"), int) else None
             if el is None or kind not in ("fill", "select", "click"):
                 m["bad_action"] += 1
+                note("invalid_action", action=str(act)[:120])
                 history.append(f"invalid action {act}; use an id from the list")
                 continue
             loc = page.locator(f'[data-aid="{el["id"]}"]')
@@ -305,6 +314,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 history.append(f'{kind} [{el["id"]}] "{el["label"]}" ok' + (f'; PAGE ERROR: {err}' if err else ""))
             except Exception as ex:
                 m["bad_action"] += 1
+                note("action_failed", action=kind, label=el["label"], error=str(ex).splitlines()[0][:160])
                 history.append(f"{kind} [{el['id']}] failed: {str(ex)[:80]}")
         if custom:  # no test hooks on a real site: report where we ended and let the caller judge
             m["final_url"] = page.url

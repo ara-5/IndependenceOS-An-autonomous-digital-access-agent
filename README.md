@@ -36,6 +36,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `demo.py` | Spoken end-to-end demo: reads a letter aloud, then does the task with spoken consent (`--typed` for keyboard) |
 | `portals.py` | Read-only trials on real public portals; refuses every consequential click |
 | `readback.py` | Plain-language read-back of what will be sent, spoken before a final submit |
+| `audit.py` | Automated accessibility audit (axe-core) of the pages we test on |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
 | `test_*.py` | Unit tests for redaction and voice |
 
@@ -98,6 +99,24 @@ All consequential clicks went through the consent gate, and no prompt carried re
 What the portal trials changed in the agent: it shows only on-screen elements and can scroll, press Enter, wait for script-driven pages to load, see the page title and address, and stops after 3 questions in a row without acting.
 
 Before a final submit the agent now reads back what will be sent (`readback.py`), so approval is informed.
+## Accessibility audit of the pages we test on
+
+`audit.py` runs the axe-core checker on each page (`results_audit.json`). Elements failing at each level:
+
+| Page | Critical | Serious | Unlabeled form fields |
+|---|---|---|---|
+| Bundled test site (built with flaws on purpose) | 3 | 2 | 3 |
+| u.ae | 0 | 0 | 0 |
+| dewa.gov.ae | 0 | 10 | 0 |
+| wikipedia.org | 0 | 0 | 0 |
+| selenium.dev form, the-internet login | 0 | 0 | 0 |
+| httpbin order form | 0 | 2 | 0 |
+
+**What this does and does not show.** Automated checkers find only a minority of real accessibility problems, and say nothing about how hard a task is. Still, they do not support the claim that the real portals we tried have unlabeled fields: only the site we built does. Our case therefore rests on what a checker cannot measure (long multi-step flows, cryptic errors, dense pages, session timeouts), which has not been measured yet and needs testing with real users. The unlabeled-field scenario in our benchmark shows the agent can cope with that failure, not that it is common.
+
+## On-device model (privacy)
+
+The agent can use a local model (`AGENT_CPU_ONLY=1` keeps it on the CPU, since the 4 GB GPU runs out of memory). With redaction on, no personal data reached any model. But none of the three local models completed the task: `llama3.2:3b` and `gemma3:1b` looped on one field (0/1, 195 s and 166 s), and `qwen2.5:0.5b` gave up after 5 steps. A fully on-device agent therefore needs a stronger local model than these, or a machine with more memory. Today the working configuration uses a cloud model, with the profile data redacted.
 ## Run it
 
 ```
@@ -129,6 +148,8 @@ python -m pytest                  # unit tests
 4. PDF and letter understanding in plain language.
 5. Baseline comparison against a screen-reader-style user.
 6. User testing with blind and low-vision participants.
+
+
 
 
 

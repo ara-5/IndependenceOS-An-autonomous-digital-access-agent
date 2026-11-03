@@ -5,3 +5,4 @@ pytest
 pypdf
 faster-whisper
 sounddevice
+axe-playwright-python

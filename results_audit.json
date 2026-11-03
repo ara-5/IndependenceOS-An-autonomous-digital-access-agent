@@ -1,0 +1,202 @@
+{
+ "bundled test site (deliberately flawed)": {
+  "url": "file:///C:/Users/HP/OneDrive/Desktop/IndependenceOS/testsite/index.html",
+  "rules_failed": 6,
+  "elements_by_impact": {
+   "critical": 3,
+   "serious": 2,
+   "moderate": 4,
+   "minor": 0
+  },
+  "unlabeled_form_fields": 3,
+  "rules": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "elements": 1
+   },
+   {
+    "id": "html-has-lang",
+    "impact": "serious",
+    "elements": 1
+   },
+   {
+    "id": "label",
+    "impact": "critical",
+    "elements": 3
+   },
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "elements": 1
+   },
+   {
+    "id": "page-has-heading-one",
+    "impact": "moderate",
+    "elements": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "elements": 2
+   }
+  ]
+ },
+ "u.ae (UAE government portal)": {
+  "url": "https://u.ae/en",
+  "rules_failed": 2,
+  "elements_by_impact": {
+   "critical": 0,
+   "serious": 0,
+   "moderate": 1,
+   "minor": 3
+  },
+  "unlabeled_form_fields": 0,
+  "rules": [
+   {
+    "id": "image-redundant-alt",
+    "impact": "minor",
+    "elements": 3
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "elements": 1
+   }
+  ]
+ },
+ "dewa.gov.ae (utility)": {
+  "url": "https://www.dewa.gov.ae/en",
+  "rules_failed": 4,
+  "elements_by_impact": {
+   "critical": 0,
+   "serious": 10,
+   "moderate": 32,
+   "minor": 1
+  },
+  "unlabeled_form_fields": 0,
+  "rules": [
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "elements": 1
+   },
+   {
+    "id": "image-redundant-alt",
+    "impact": "minor",
+    "elements": 1
+   },
+   {
+    "id": "listitem",
+    "impact": "serious",
+    "elements": 10
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "elements": 31
+   }
+  ]
+ },
+ "wikipedia.org": {
+  "url": "https://en.wikipedia.org/wiki/Main_Page",
+  "rules_failed": 1,
+  "elements_by_impact": {
+   "critical": 0,
+   "serious": 0,
+   "moderate": 0,
+   "minor": 3
+  },
+  "unlabeled_form_fields": 0,
+  "rules": [
+   {
+    "id": "aria-allowed-role",
+    "impact": "minor",
+    "elements": 3
+   }
+  ]
+ },
+ "selenium.dev web form": {
+  "url": "https://www.selenium.dev/selenium/web/web-form.html",
+  "rules_failed": 0,
+  "elements_by_impact": {
+   "critical": 0,
+   "serious": 0,
+   "moderate": 0,
+   "minor": 0
+  },
+  "unlabeled_form_fields": 0,
+  "rules": []
+ },
+ "the-internet login": {
+  "url": "https://the-internet.herokuapp.com/login",
+  "rules_failed": 4,
+  "elements_by_impact": {
+   "critical": 0,
+   "serious": 0,
+   "moderate": 9,
+   "minor": 0
+  },
+  "unlabeled_form_fields": 0,
+  "rules": [
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "elements": 1
+   },
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "elements": 1
+   },
+   {
+    "id": "page-has-heading-one",
+    "impact": "moderate",
+    "elements": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "elements": 6
+   }
+  ]
+ },
+ "httpbin order form": {
+  "url": "https://httpbin.org/forms/post",
+  "rules_failed": 5,
+  "elements_by_impact": {
+   "critical": 0,
+   "serious": 2,
+   "moderate": 9,
+   "minor": 0
+  },
+  "unlabeled_form_fields": 0,
+  "rules": [
+   {
+    "id": "document-title",
+    "impact": "serious",
+    "elements": 1
+   },
+   {
+    "id": "html-has-lang",
+    "impact": "serious",
+    "elements": 1
+   },
+   {
+    "id": "landmark-one-main",
+    "impact": "moderate",
+    "elements": 1
+   },
+   {
+    "id": "page-has-heading-one",
+    "impact": "moderate",
+    "elements": 1
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "elements": 7
+   }
+  ]
+ }
+}
