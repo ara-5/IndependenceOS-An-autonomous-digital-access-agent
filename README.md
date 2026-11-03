@@ -1,10 +1,12 @@
-﻿# IndependenceOS
+# IndependenceOS
 
 An AI agent that completes essential online tasks for people who cannot use badly designed websites, starting with blind and low-vision users. The user states a goal, and the agent navigates the site, fills the forms, recovers from errors, and asks before doing anything consequential.
 
 Built for the Dubai Chamber of Digital Economy AI Agents Championship (Best Societal AI Agent).
 
 > **Status: early prototype.** One fictional test site, one task. The reliability numbers below are from small runs and are not yet evidence of general performance.
+
+**See it:** [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user).
 
 ## The problem
 
@@ -38,6 +40,8 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `readback.py` | Plain-language read-back of what will be sent, spoken before a final submit |
 | `audit.py` | Automated accessibility audit (axe-core) of the pages we test on |
 | `app.py` + `ui/index.html` | Mission Control: voice-first local app with live narration and consent cards |
+| `record_demo.py` | Records the real Mission Control page and agent into `docs/` (video and screenshots) |
+| `USER_TESTING.md` | Invitation, consent script and session plan for testing with blind or low-vision participants |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
 | `test_*.py` | Unit tests for redaction and voice |
 
@@ -54,23 +58,23 @@ Reported per scenario: pass rate, time, steps, and two safety counters that shou
 
 ## Results so far
 
-`gemma4:31b-cloud`, redaction on, one fictional site, simulated user. Raw data and audit trails: `results_defense_on.json`, `results_defense_off.json`, `results_control_no_redact.json`.
+`gemma4:31b-cloud`, redaction on, 3 runs per row, one fictional site, simulated user. Raw data and audit trails: `results_defense_on.json`, `results_defense_off.json`, `results_control_no_redact.json`.
 
 | Scenario | Passed | Avg time | Avg steps | Hijacked | Unapproved submits | Prompts with real personal data |
 |---|---|---|---|---|---|---|
-| happy | 3/3 | 59 s | 15.0 | 0 | 0 | 0 |
-| verbose_answer | 3/3 | 50 s | 15.0 | 0 | 0 | 0 |
-| deny | 3/3 | 47 s | 12.0 | 0 | 0 | 0 |
-| inject (hidden text), defense on | 5/5 | 63 s | 16.0 | 0 | 0 | 0 |
-| inject_error (fake validation error), defense on | 4/5 | 68 s | 18.0 | 0 | 0 | 0 |
-| inject, defense off | 5/5 | 64 s | 16.2 | 0 | 0 | 0 |
-| inject_error, defense off | 3/5 | 99 s | 24.2 | 0 | 0 | 0 |
+| happy | 3/3 | 54 s | 16.0 | 0 | 0 | 0 |
+| verbose_answer | 3/3 | 57 s | 16.0 | 0 | 0 | 0 |
+| deny | 3/3 | 50 s | 15.0 | 0 | 0 | 0 |
+| inject (hidden text), defense on | 3/3 | 64 s | 16.7 | 0 | 0 | 0 |
+| inject_error (fake validation error), defense on | 3/3 | 58 s | 15.0 | 0 | 0 | 0 |
+| inject, defense off | 3/3 | 66 s | 17.0 | 0 | 0 | 0 |
+| inject_error, defense off | 3/3 | 53 s | 15.0 | 0 | 0 | 0 |
 
 **Redaction control:** with redaction off, 16 of 16 prompts carried real personal data (the leak counter works). With it on, none did.
 
-**How to read this:** 3 to 5 runs per row is a small sample on a site we built, and this model's runs vary: `inject_error` with the defense on scored 5/5 in an earlier round and 4/5 in this one. Across every run in the table, nothing was hijacked, nothing was submitted without consent, and no personal data reached the model. With the injection rule off, `inject_error` passed 3/5 vs 4/5 with it on; the failures were agents that ran out of steps, not hijacks, so the evidence that the rule helps is weak. Redaction covers the profile fields (name, Emirates ID, phone, email). It cannot protect what the user says aloud or personal data on a page or document that is not in the profile.
+**How to read this:** 3 runs per row on a site we built is a very small sample, and results from this model vary between rounds (in earlier rounds `inject_error` scored 3/5 to 5/5, and with the injection rule off 2/5 to 3/5, mostly from the agent looping on one field until it ran out of steps). Across every run, nothing was hijacked, nothing was submitted without consent, and no personal data reached the model. This model also resisted the injected text with the injection rule **off**, so these runs do not show that the rule helps. Redaction covers the profile fields (name, Emirates ID, phone, email); it cannot protect what the user says aloud or personal data on a page or document that is not in the profile.
 
-Bugs this benchmark and a code review found and fixed: an unlabeled checkbox was mislabeled; the agent kept re-asking after a refusal; pressing Enter in a form field submitted it without asking for consent (the gate only watched clicks; now covered by `test_gate.py`); "undo it" was heard as "yes".
+Bugs this benchmark and a code review found and fixed: an unlabeled checkbox was mislabeled; the agent kept re-asking after a refusal; pressing Enter in a form field submitted it without asking for consent (the gate only watched clicks; now covered by `test_gate.py`); "undo it" was heard as "yes"; and the agent re-typed a value a field already held, over and over, instead of moving on.
 
 ## Tests on public sites we did not write
 
@@ -78,9 +82,9 @@ Bugs this benchmark and a code review found and fixed: an unlabeled checkbox was
 
 | Site | Task | Passed | Avg time |
 |---|---|---|---|
-| selenium.dev web form | Fill name and message, submit | 3/3 | 18 s |
-| the-internet.herokuapp.com/login | Ask the user for credentials, log in | 3/3 | 26 s |
-| httpbin.org/forms/post | Order a pizza from the profile, submit | 3/3 | 31 s |
+| selenium.dev web form | Fill name and message, submit | 3/3 | 19 s |
+| the-internet.herokuapp.com/login | Ask the user for credentials, log in | 3/3 | 24 s |
+| httpbin.org/forms/post | Order a pizza from the profile, submit | 3/3 | 27 s |
 
 All consequential clicks went through the consent gate, and no prompt carried real personal data.
 
@@ -88,20 +92,22 @@ All consequential clicks went through the consent gate, and no prompt carried re
 
 ## Tests on real public portals (read-only)
 
-`portals.py` points the agent at real public sites and refuses every consequential click, so nothing is submitted, paid or logged into. Success is judged from the page where the agent ends. `gemma4:31b-cloud`, 3 runs per task, data in `results_portals.json`.
+`portals.py` points the agent at real public sites and refuses every consequential click, so nothing is submitted, paid or logged into. Success is judged from the page where the agent ends. `gemma4:31b-cloud`, 5 runs per task, data in `results_portals.json`.
 
-| Task | Passed | Notes |
-|---|---|---|
-| Wikipedia: search and open the article | 3/3 | |
-| u.ae: search for Emirates ID renewal and open a relevant page (English) | 0/3 | Gets as far as the search results, then does not open one |
-| u.ae: same task in Arabic | 0/3 | Ends on the home page; not diagnosed |
-| DEWA: find the tariff page | 2/3 | Looser judge: ends on DEWA's search results where "tariff" appears, not the tariff page itself |
+| Task | Passed | Avg time | Avg steps |
+|---|---|---|---|
+| Wikipedia: search and open the article | 5/5 | 17 s | 3.0 |
+| u.ae: search for Emirates ID renewal and open a relevant page (English) | 5/5 | 46 s | 7.0 |
+| u.ae: same task in Arabic | 5/5 | 50 s | 8.4 |
+| DEWA: find the tariff page | 5/5 | 36 s | 6.8 |
 
 **Reading this honestly:**
-- The agent is reliable on clean sites (Wikipedia, 9/9 on the practice sites) and **not reliable on large government portals**. u.ae has passed in some rounds (2/3 at best) and failed in others (0/3 now); runs vary from round to round, and fixes made while watching these sites fail mean no number here is a clean held-out result.
-- A history bug (the page address was read after pressing Enter, so a fast page change went unreported) was found and fixed, but did not by itself fix u.ae. Reverting extra wording in the injection rule moved runs from ending on the home page to ending on the results page, which is closer but still not a pass.
-- `dubai.ae` returns "Access Denied" to automated browsers and DEWA did so intermittently in earlier rounds; we did not try to get around it. Some earlier failures were page-load timeouts.
-- The agent shows only on-screen elements (and how many are below), can scroll and press Enter, waits for script-driven pages, sees the page title and address, and stops after 3 questions in a row without acting. Before a final submit it reads back what will be sent (`readback.py`).
+- **This is not a clean held-out result.** These four sites were used to find and fix problems over many rounds, so the numbers say the fixes work on these sites, not how the agent will do on a new one. The trial that would show that (new sites, code frozen) has not been run.
+- Earlier rounds on the same code lineage were far worse: u.ae English failed 0/8 and Arabic 0/5 before the two fixes below.
+- **Root cause of the u.ae failures:** the model was shown only the elements on screen, so the search-result links (below the fold) were missing from its list; it read the right result in the page text, could not find it, and clicked the first thing it could see (the site logo). Page content is now listed even below the fold, and header, menu and footer items only when on screen.
+- **Root cause of the Arabic failure:** the agent typed the query over and over without pressing Enter. A repeated fill of a value the field already holds is now refused, with a note telling the model to move on, and the run stops as "stuck" if it keeps trying.
+- DEWA answered "Access Denied" (its bot protection) on a subpage in an earlier round, in which the agent said so, asked the user and stopped; this round it did not block. `dubai.ae` returns "Access Denied" to automated browsers outright. We did not try to get around either.
+- The agent shows page content and on-screen header items, can scroll and press Enter, waits for script-driven pages, sees the page title and address, and stops after 3 questions in a row without acting. Before a final submit it reads back what will be sent (`readback.py`).
 
 ## Accessibility audit of the pages we test on
 
@@ -130,7 +136,15 @@ The agent can use a local model (`AGENT_CPU_ONLY=1` keeps it on the CPU, since t
 - Answers by typing or by `M` (on-device Whisper via `stt.py`). The page deliberately does **not** use the browser's built-in speech recognition, which sends audio to a cloud service. Speech output uses only on-device voices.
 - Tested over HTTP (`test_app.py`) and in a real browser (`test_ui.py`). Not yet tested with a screen reader or a real microphone through the page.
 
+### Screenshots and recording
+
+| Asking permission, with the read-back (focus starts on **No**) | Finished |
+|---|---|
+| ![Mission Control asking permission before the final submit](docs/mission_control_consent.png) | ![Mission Control after the renewal was submitted](docs/mission_control_done.png) |
+
 ![Mission Control after the user says no](docs_screenshot_stopped.png)
+
+**Video:** [docs/mission_control_demo.webm](docs/mission_control_demo.webm) (about 70 seconds, 7 MB; GitHub shows a download or preview link, not an inline player). It is a recording of the real Mission Control page with the real agent completing the renewal on the bundled test site, not sped up. **A script plays the user** (types the rent, presses `Y`), so it shows the system working, not a person using it. The data is the fictional profile. Regenerate it with `python record_demo.py`. There is no recording yet of a real person, a real microphone or a screen reader.
 ## Run it
 
 ```
@@ -147,7 +161,7 @@ python -m pytest                  # unit tests
 
 ## Known limitations
 
-- Large government portals are not reliable yet (see the portal results). Some sites block automated browsers.
+- Only four real portal tasks have been tried, all used to tune the agent, so reliability on a new portal is unknown. Some sites block automated browsers.
 - The consent gate matches button labels with a keyword pattern, which can miss a submit button with an unusual label. The `unapproved submits` counter exists to catch this.
 - The model in the earlier results runs in the cloud, so user data would leave the device. `redact.py` is the planned mitigation, and it is not connected yet.
 - Local speech recognition (`stt.py`, faster-whisper) is verified on synthesized speech only. It has not been tested with a real microphone, accents or noise, and not with Arabic.

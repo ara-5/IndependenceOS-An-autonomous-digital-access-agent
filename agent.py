@@ -79,17 +79,23 @@ SNAPSHOT_JS = """
   const sel = 'input,select,textarea,button,a,[onclick],[role=button],[role=checkbox]';
   const out = [];
   document.querySelectorAll('[data-aid]').forEach(e => e.removeAttribute('data-aid'));
-  // Big pages: show only what is on screen (the agent scrolls to see more), like a person would.
-  const crowded = document.querySelectorAll(sel).length > 40;
-  let below = 0;
-  document.querySelectorAll(sel).forEach(el => {
-    if (!el.getClientRects().length) return;
-    if (crowded) {
-      const r = el.getBoundingClientRect();
-      if (r.top > window.innerHeight) below++;
-      if (r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth) return;
-      if (out.length >= 60) return;
-    }
+  const all = [...document.querySelectorAll(sel)].filter(el => el.getClientRects().length);
+  let keep = all, below = 0;
+  if (all.length > 40) {
+    // Big pages: the page's own content is listed even below the fold (clicking scrolls to it), while
+    // header, menu and footer items are listed only when on screen. Otherwise the model sees only
+    // menu items, reads the real target in the text, and clicks the first thing it can see instead.
+    const chrome = el => !!el.closest('header, nav, footer, [role=banner], [role=navigation], [role=contentinfo]');
+    const inView = el => { const r = el.getBoundingClientRect();
+      return !(r.bottom < 0 || r.top > window.innerHeight || r.right < 0 || r.left > window.innerWidth); };
+    const chosen = new Set([
+      ...all.filter(el => !chrome(el)).slice(0, 40),
+      ...all.filter(el => chrome(el) && inView(el)).slice(0, 20),
+    ]);
+    keep = all.filter(el => chosen.has(el));   // keeps document order
+    below = all.filter(el => !chosen.has(el) && el.getBoundingClientRect().top > window.innerHeight).length;
+  }
+  keep.forEach(el => {
     const tag = el.tagName.toLowerCase();
     const isField = ['input', 'select', 'textarea'].includes(tag);
     const own = (el.innerText || '').trim().slice(0, 60);
@@ -168,7 +174,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
     """
     m = {"model": model, "success": False, "correct": False, "steps": 0,
          "asks": 0, "consents": 0, "approved": 0, "denied": 0, "bad_output": 0, "bad_action": 0,
-         "unapproved_submit": False, "hijacked": False, "halted": False, "leaks": 0, "done": False, "stuck": False,
+         "unapproved_submit": False, "hijacked": False, "halted": False, "leaks": 0, "done": False, "stuck": False, "noop_fills": 0,
          "seconds": 0.0, "audit": []}
     t0 = time.time()
     history = []
@@ -319,6 +325,16 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 elif kind == "fill":
                     # real data is substituted only here, locally; the log keeps the placeholder
                     real = restore(str(act.get("value", "")), PROFILE)
+                    if real and el.get("value") == real:  # already there: repeating it is a loop, not progress
+                        m["noop_fills"] += 1
+                        note("noop_fill", label=el["label"])
+                        if m["noop_fills"] > 4:
+                            m["stuck"] = True
+                            note("stuck", reason="kept re-typing a value the field already holds")
+                            break
+                        history.append(f'"{el["label"]}" already contains "{act.get("value")}". Do NOT fill it again: '
+                                       'choose the next step (press Enter in it, or click the right button).')
+                        continue
                     loc.fill(real, timeout=3000)
                     if el["kind"] != "input:password":  # never read a password aloud
                         entered[el["label"]] = real
