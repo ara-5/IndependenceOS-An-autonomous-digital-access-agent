@@ -6,9 +6,20 @@ import urllib.request
 from app import Session, make_server, narrate
 
 
-def post(port, path, obj=None):
-    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(obj or {}).encode(), method="POST")
+def post(port, path, obj=None, headers=None):
+    h = {"Content-Type": "application/json", **(headers or {})}
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(obj or {}).encode(),
+                                 method="POST", headers=h)
     return json.loads(urllib.request.urlopen(req, timeout=10).read())
+
+
+def status_of(port, path, headers, body=b"{}"):
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=body, method="POST", headers=headers)
+    try:
+        urllib.request.urlopen(req, timeout=10)
+        return 200
+    except urllib.error.HTTPError as e:
+        return e.code
 
 
 def read_events(port, until, limit=20):
@@ -77,6 +88,60 @@ def test_only_an_explicit_true_counts_as_approval():
         s.reply(ev["id"], value)
         th.join(5)
         assert out == [expected], value
+
+
+def test_a_foreign_website_cannot_approve_a_consent_request():
+    answers = []
+
+    def run(s):
+        answers.append(s.approve("Click Confirm?"))
+        return {"ok": False, "text": "stopped"}
+
+    server, port = serve(run)
+    try:
+        post(port, "/start")
+        consent = read_events(port, lambda e: e["type"] == "consent")[-1]
+        body = json.dumps({"id": consent["id"], "value": True}).encode()
+        # what a malicious page can send: another origin, a spoofed host, or a "simple" text/plain request
+        assert status_of(port, "/reply", {"Content-Type": "application/json", "Origin": "https://evil.example"}, body) == 403
+        assert status_of(port, "/reply", {"Content-Type": "application/json", "Host": "evil.example"}, body) == 403
+        assert status_of(port, "/reply", {"Content-Type": "text/plain"}, body) == 415
+        assert answers == []                                         # nothing was approved by any of them
+        ok = post(port, "/reply", {"id": consent["id"], "value": False},
+                  headers={"Origin": f"http://127.0.0.1:{port}"})    # the real page still works
+        assert ok["ok"] is True
+    finally:
+        server.shutdown()
+
+
+def test_two_replies_to_one_question_cannot_both_get_through():
+    s = Session(lambda s: {})
+    mine = s.subscribe()
+    out = []
+    th = threading.Thread(target=lambda: out.append(s.approve("q")))
+    th.start()
+    rid = mine.get(timeout=5)["id"]
+    results = []
+    ts = [threading.Thread(target=lambda: results.append(s.reply(rid, True))) for _ in range(8)]
+    [t.start() for t in ts]
+    [t.join(5) for t in ts]
+    th.join(5)
+    assert sorted(results) == [False] * 7 + [True] and out == [True]
+    assert not any(t.is_alive() for t in ts)                          # none hung on a full queue
+
+
+def test_double_start_launches_one_run():
+    started = []
+    gate = threading.Event()
+
+    def run(s):
+        started.append(1)
+        gate.wait(5)
+        return {"ok": True, "text": "done"}
+
+    s = Session(run)
+    assert [s.start(), s.start(), s.start()] == [True, False, False]
+    gate.set()
 
 
 def test_narration_is_plain_language():

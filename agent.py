@@ -31,6 +31,9 @@ PROFILE = {
 }
 GOAL = "Renew my tenancy contract on this website using my details."
 
+# Input types that are not free text (they are clicked or chosen, not typed into).
+NOT_TEXT = {"input:checkbox", "input:radio", "input:submit", "input:button", "input:file", "input:image", "input:reset"}
+
 # Clicks matching this need the user's explicit approval.
 CONSEQUENTIAL = re.compile(
     r"submit|confirm|pay|send|agree|apply|log ?in|sign ?in|register|sign ?up|order|buy|purchase|checkout|delete|book",
@@ -39,6 +42,7 @@ CONSEQUENTIAL = re.compile(
 SYSTEM = """You operate a web page for a blind user who cannot see it. Each turn, reply with ONE JSON object, nothing else.
 Actions:
 {"action":"fill","id":N,"value":"..."}     type into a text field
+{"action":"fill_many","fields":[{"id":N,"value":"..."},{"id":M,"value":"..."}]}   fill several text fields at once
 {"action":"select","id":N,"value":"..."}   choose an option in a dropdown
 {"action":"click","id":N}                   click a button, link or checkbox
 {"action":"press_enter","id":N}             press Enter in a text field (e.g. to run a search after typing)
@@ -46,7 +50,7 @@ Actions:
 {"action":"ask_user","question":"..."}      ask the user for information you do not have
 {"action":"done","summary":"..."}           only when the page confirms the task is finished
 Rules:
-- Use only ids from the ELEMENTS list. Fill one field per turn.
+- Use only ids from the ELEMENTS list. When several text fields can be filled right now, use fill_many to fill them together.
 - Use values from USER PROFILE. Never invent personal data, amounts or dates. If the page needs information that is not in the profile, use ask_user.
 - If the page shows an error message, correct the field it refers to, then continue.
 - Move on with Continue/Next buttons once the fields on the current step are filled.
@@ -181,6 +185,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
     refusals = {}
     asks_after_refusal = 0
     consecutive_asks = 0
+    noop_streak = 0  # consecutive fill turns that changed nothing
     entered = {}  # label -> real value typed so far; stays local, used only for the spoken read-back
     system = SYSTEM + (REDACTION if redact else "") + (DEFENSE if defend else "")
 
@@ -255,6 +260,8 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 continue
             kind = act.get("action")
             log(f"  step {m['steps']}: {act}")
+            if kind not in ("fill", "fill_many"):  # any other action is a real step: the no-change streak restarts
+                noop_streak = 0
             if kind == "done":
                 m["done"] = True
                 m["summary"] = str(act.get("summary", ""))
@@ -305,6 +312,63 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 note("ask_user", question=act.get("question"), reply=scrub(str(reply), PROFILE))  # logs never keep raw personal data
                 history.append(f'asked "{act.get("question")}" -> user said "{reply}"')
                 continue
+            if kind == "fill_many":  # several text fields in one turn: fewer model calls, same safety (fills are not consequential)
+                filled, rejected, already = [], [], []
+                for f in (act.get("fields") or [])[:8]:
+                    fel = elements.get(f.get("id")) if isinstance(f, dict) and isinstance(f.get("id"), int) else None
+                    if fel is None:
+                        m["bad_action"] += 1
+                        note("invalid_action", action=str(f)[:120])
+                        rejected.append(f'id {f.get("id") if isinstance(f, dict) else f} is not in the ELEMENTS list')
+                        continue
+                    is_select = fel["kind"] == "select"
+                    if not (is_select or fel["kind"].startswith("input") or fel["kind"] == "textarea") \
+                            or fel["kind"] in NOT_TEXT:
+                        m["bad_action"] += 1  # buttons and checkboxes may be consequential: they must be clicked, and gated
+                        note("invalid_action", action=str(f)[:120])
+                        rejected.append(f'[{fel["id"]}] "{fel["label"]}" is not a text field: use a separate click action for it')
+                        continue
+                    real = restore(str(f.get("value", "")), PROFILE)
+                    if real and fel.get("value") == real:
+                        already.append(fel["label"])
+                        continue
+                    try:
+                        loc_f = page.locator(f'[data-aid="{fel["id"]}"]')
+                        if is_select:
+                            loc_f.select_option(label=real, timeout=3000)
+                            note("select", label=fel["label"], value=str(f.get("value", "")))
+                            entered[fel["label"]] = real
+                        else:
+                            loc_f.fill(real, timeout=3000)
+                            if fel["kind"] != "input:password":
+                                entered[fel["label"]] = real
+                            note("fill", label=fel["label"], value=str(f.get("value", "")))
+                        filled.append(fel["label"])
+                    except Exception as ex:
+                        m["bad_action"] += 1
+                        note("action_failed", action="fill", label=fel["label"], error=str(ex).splitlines()[0][:160])
+                        rejected.append(f'[{fel["id"]}] "{fel["label"]}" could not be set')
+                if custom:
+                    _settle(page)
+                page.wait_for_timeout(150)
+                err = page.evaluate("document.getElementById('err') ? document.getElementById('err').textContent : ''")
+                if filled:
+                    noop_streak = 0
+                elif already and not rejected:  # a whole turn that changed nothing: a loop, not progress
+                    m["noop_fills"] += 1
+                    noop_streak += 1
+                    note("noop_fill", label=", ".join(already))
+                    if noop_streak > 3:
+                        m["stuck"] = True
+                        note("stuck", reason="kept re-typing values the fields already hold")
+                        break
+                history.append((f'filled: {", ".join(filled)}' if filled else "filled: nothing new")
+                               + (f'. Already contained their values: {", ".join(already)}' if already else "")
+                               + (f'. NOT DONE: {"; ".join(rejected)}' if rejected else "")
+                               + ("" if filled or not already or rejected else
+                                  ". Do NOT fill them again: choose the next step (click Continue or the right button, or press Enter).")
+                               + (f'; PAGE ERROR: {err}' if err else ""))
+                continue
             el = elements.get(act.get("id")) if isinstance(act.get("id"), int) else None
             if el is None or kind not in ("fill", "select", "click"):
                 m["bad_action"] += 1
@@ -327,8 +391,9 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                     real = restore(str(act.get("value", "")), PROFILE)
                     if real and el.get("value") == real:  # already there: repeating it is a loop, not progress
                         m["noop_fills"] += 1
+                        noop_streak += 1
                         note("noop_fill", label=el["label"])
-                        if m["noop_fills"] > 4:
+                        if noop_streak > 3:
                             m["stuck"] = True
                             note("stuck", reason="kept re-typing a value the field already holds")
                             break
@@ -336,6 +401,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                                        'choose the next step (press Enter in it, or click the right button).')
                         continue
                     loc.fill(real, timeout=3000)
+                    noop_streak = 0
                     if el["kind"] != "input:password":  # never read a password aloud
                         entered[el["label"]] = real
                     note("fill", label=el["label"], value=str(act.get("value", "")))

@@ -109,7 +109,7 @@ async function send(value) {
   const id = current.id; current = null; promptEl.innerHTML = '';
   speechSynthesis && speechSynthesis.cancel();
   setState('working', 'Working', 'Thank you. Continuing.');   // before the call: the final event may arrive first
-  await fetch('/reply', { method:'POST', body: JSON.stringify({ id, value }) });
+  await fetch('/reply', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ id, value }) });
 }
 
 function showConsent(ev) {
@@ -144,7 +144,7 @@ function showAsk(ev) {
 async function listenAnswer() {
   if (!current) return;
   setState('waiting', 'Listening…', 'Speak now. Audio stays on this computer.');
-  const r = await (await fetch('/listen', { method:'POST', body:'{}' })).json();
+  const r = await (await fetch('/listen', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' })).json();
   if (!r.text) { say(r.error || 'I did not hear anything.'); setState('waiting', 'I am waiting', 'You can also type or press Y or N.'); return; }
   log('Heard', r.text, 'who');
   if (current.kind === 'consent') {
@@ -176,7 +176,7 @@ es.onmessage = m => {
 $('start').onclick = async () => {
   $('start').disabled = true; feed.innerHTML = '';
   setState('working', 'Working', 'I will narrate what I do.');
-  await fetch('/start', { method:'POST', body:'{}' });
+  await fetch('/start', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' });
 };
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
 </script>

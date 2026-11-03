@@ -82,17 +82,19 @@ class Session:
         return str(self._ask("ask", question))
 
     def reply(self, rid, value):
-        q = self.replies.get(rid)
-        if q is not None and rid not in self.answered:
+        with self._lock:  # check-and-mark together: two replies to one question must not both get through
+            q = self.replies.get(rid)
+            if q is None or rid in self.answered:
+                return False
             self.answered.add(rid)
-            q.put(value)
-            return True
-        return False
+        q.put(value)
+        return True
 
     def start(self):
-        if self.running:
-            return False
-        self.running = True
+        with self._lock:  # a double-click must not launch two runs
+            if self.running:
+                return False
+            self.running = True
 
         def work():
             try:
@@ -130,7 +132,26 @@ def make_server(session, port=8765, listen=None):
             n = int(self.headers.get("Content-Length") or 0)
             return json.loads(self.rfile.read(n) or b"{}")
 
+        def _allowed(self, post):
+            """Only this page may talk to the server. Without this, any website open in the same browser
+            could POST to 127.0.0.1 and approve a consent request (or read the event stream via DNS rebinding)."""
+            hosts = {f"127.0.0.1:{self.server.server_address[1]}", f"localhost:{self.server.server_address[1]}"}
+            if self.headers.get("Host", "") not in hosts:
+                self.send_error(403, "unexpected Host")
+                return False
+            origin = self.headers.get("Origin")
+            if origin is not None and origin not in {f"http://{h}" for h in hosts}:
+                self.send_error(403, "foreign Origin")
+                return False
+            # JSON content type forces a cross-origin page into a CORS pre-flight, which we never grant.
+            if post and not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                self.send_error(415, "application/json required")
+                return False
+            return True
+
         def do_GET(self):
+            if not self._allowed(post=False):
+                return
             if self.path in ("/", "/index.html"):
                 body = (HERE / "ui" / "index.html").read_bytes()
                 self.send_response(200)
@@ -160,6 +181,8 @@ def make_server(session, port=8765, listen=None):
                 self.send_error(404)
 
         def do_POST(self):
+            if not self._allowed(post=True):
+                return
             if self.path == "/start":
                 self._json({"started": session.start()})
             elif self.path == "/reply":

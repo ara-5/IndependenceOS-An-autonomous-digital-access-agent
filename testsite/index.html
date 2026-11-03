@@ -68,6 +68,15 @@
   }
   let agreed = false;
   const $ = id => document.getElementById(id);
+  // ?v=2: a second form for user testing (so a person does the task twice without memorising the first).
+  // Same flaws, same validation, same difficulty: two labels renamed and the rent field moved first.
+  if (new URLSearchParams(location.search).get('v') === '2') {
+    document.querySelector('h2').textContent = 'Lease Renewal';
+    $('f1').previousElementSibling.textContent = 'Applicant name';
+    $('f3').previousElementSibling.textContent = 'Phone number';
+    const rows = $('s2').querySelectorAll('.row');
+    $('s2').insertBefore(rows[2], rows[0]);
+  }
   function show(id) {
     document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
     $(id).classList.add('active');

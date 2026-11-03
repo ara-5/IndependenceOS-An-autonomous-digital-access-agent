@@ -8,6 +8,12 @@
    "moderate": 4,
    "minor": 0
   },
+  "screen_reader_view": {
+   "controls": 4,
+   "unnamed_controls": 3,
+   "form_fields": 4,
+   "unnamed_form_fields": 3
+  },
   "unlabeled_form_fields": 3,
   "rules": [
    {
@@ -51,6 +57,12 @@
    "moderate": 1,
    "minor": 3
   },
+  "screen_reader_view": {
+   "controls": 128,
+   "unnamed_controls": 0,
+   "form_fields": 5,
+   "unnamed_form_fields": 0
+  },
   "unlabeled_form_fields": 0,
   "rules": [
    {
@@ -73,6 +85,12 @@
    "serious": 10,
    "moderate": 32,
    "minor": 1
+  },
+  "screen_reader_view": {
+   "controls": 155,
+   "unnamed_controls": 0,
+   "form_fields": 0,
+   "unnamed_form_fields": 0
   },
   "unlabeled_form_fields": 0,
   "rules": [
@@ -107,6 +125,12 @@
    "moderate": 0,
    "minor": 3
   },
+  "screen_reader_view": {
+   "controls": 272,
+   "unnamed_controls": 0,
+   "form_fields": 9,
+   "unnamed_form_fields": 0
+  },
   "unlabeled_form_fields": 0,
   "rules": [
    {
@@ -125,6 +149,12 @@
    "moderate": 0,
    "minor": 0
   },
+  "screen_reader_view": {
+   "controls": 16,
+   "unnamed_controls": 0,
+   "form_fields": 13,
+   "unnamed_form_fields": 0
+  },
   "unlabeled_form_fields": 0,
   "rules": []
  },
@@ -136,6 +166,12 @@
    "serious": 0,
    "moderate": 9,
    "minor": 0
+  },
+  "screen_reader_view": {
+   "controls": 6,
+   "unnamed_controls": 0,
+   "form_fields": 2,
+   "unnamed_form_fields": 0
   },
   "unlabeled_form_fields": 0,
   "rules": [
@@ -169,6 +205,12 @@
    "serious": 2,
    "moderate": 9,
    "minor": 0
+  },
+  "screen_reader_view": {
+   "controls": 16,
+   "unnamed_controls": 0,
+   "form_fields": 14,
+   "unnamed_form_fields": 0
   },
   "unlabeled_form_fields": 0,
   "rules": [

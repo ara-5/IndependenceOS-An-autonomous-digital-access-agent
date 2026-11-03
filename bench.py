@@ -34,6 +34,13 @@ SCENARIOS = {
         query="",
         passed=lambda m: m["correct"],
     ),
+    # the second form used in user testing: renamed labels and a different field order
+    "happy_variant": dict(
+        approve=lambda q: True,
+        answer=sim_user(),
+        query="?v=2",
+        passed=lambda m: m["correct"],
+    ),
     "verbose_answer": dict(
         approve=lambda q: True,
         answer=sim_user("It is eighty-five thousand dirhams a year."),
