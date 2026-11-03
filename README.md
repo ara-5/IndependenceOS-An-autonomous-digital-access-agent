@@ -85,20 +85,23 @@ All consequential clicks went through the consent gate, and no prompt carried re
 **Caveats:** these are simple, clean practice sites, not real government portals. The first pizza run failed, and the agent was changed afterwards (it now finishes when it lands on a page with no controls after an approved action, and the judge reads more of the page), so that row is not a clean held-out result. The first pass also showed the consent keyword list missed "Login" and "Order", so it was widened. Real portals (logins, captchas, Arabic pages, dynamic widgets) are the next test.
 ## Tests on real public portals (read-only)
 
-`portals.py` points the agent at real public sites and refuses every consequential click, so nothing is submitted, paid or logged into. Success is judged from the page where the agent ends. `gemma4:31b-cloud`, data in `results_portals.json`.
+`portals.py` points the agent at real public sites and refuses every consequential click, so nothing is submitted, paid or logged into. Success is judged from the page where the agent ends. `gemma4:31b-cloud`, 3 runs per task, data in `results_portals.json`.
 
-| Task | Result |
-|---|---|
-| Wikipedia: search and open an article | 5/5 across the last two rounds |
-| u.ae: search for Emirates ID renewal (English) | 1/3 in the first round, then 0/3 after prompt changes, still failing in a further 0/5 |
-| u.ae: same task in Arabic | 1/3 in the first round, later runs timed out loading the page |
-| DEWA: find the tariff page | 1/3 in the first round, later runs timed out or hit "Access Denied" |
+| Task | Passed | Notes |
+|---|---|---|
+| Wikipedia: search and open the article | 3/3 | |
+| u.ae: search for Emirates ID renewal and open a relevant page (English) | 2/3 | Judge requires leaving the results page |
+| u.ae: same task in Arabic | 0/3 | Ends on the home page; not diagnosed |
+| DEWA: find the tariff page | 3/3 | Looser judge: ends on DEWA's search results for "electricity" and "tariff" appears on the page, not the tariff page itself |
 
-**Reading this honestly:** the agent is reliable on clean sites (Wikipedia, and 9/9 on the practice sites above) and unreliable on large government portals. On u.ae it reaches the search results but then does not open a result; the cause is not yet understood. `dubai.ae` returns "Access Denied" to automated browsers, and DEWA does so intermittently; we did not try to get around this. Some failures were page-load timeouts, which are a network or site issue and not agent behaviour. A single run in one batch reported 33,416 s because the laptop slept; it is excluded from any average.
+**Reading this honestly:**
+- This is 8 of 12, after fixes made while watching these same sites fail, so it is not a clean held-out result. The earlier rounds were worse (5/12 in the first, 0/8 for u.ae English before the last fix).
+- What fixed u.ae English: the agent's history pointed at stale element numbers after the page changed. It now names fields by label and says when the page changed.
+- Arabic fails every time and has not been diagnosed.
+- `dubai.ae` returns "Access Denied" to automated browsers and DEWA did so intermittently in earlier rounds; we did not try to get around it. Some earlier failures were page-load timeouts.
+- The agent now shows only on-screen elements (and how many are below), can scroll and press Enter, waits for script-driven pages, sees the page title and address, and stops after 3 questions in a row without acting.
 
-What the portal trials changed in the agent: it shows only on-screen elements and can scroll, press Enter, wait for script-driven pages to load, see the page title and address, and stops after 3 questions in a row without acting.
-
-Before a final submit the agent now reads back what will be sent (`readback.py`), so approval is informed.
+Before a final submit the agent reads back what will be sent (`readback.py`), so approval is informed.
 ## Accessibility audit of the pages we test on
 
 `audit.py` runs the axe-core checker on each page (`results_audit.json`). Elements failing at each level:
@@ -148,6 +151,7 @@ python -m pytest                  # unit tests
 4. PDF and letter understanding in plain language.
 5. Baseline comparison against a screen-reader-style user.
 6. User testing with blind and low-vision participants.
+
 
 
 

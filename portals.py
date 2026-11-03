@@ -19,12 +19,15 @@ TASKS = {
     "uae_gov_search": dict(
         url="https://u.ae/en",
         goal="Use the website's search to find information about renewing an Emirates ID, and open a relevant page.",
-        ok=lambda m: m["final_url"].rstrip("/") != "https://u.ae/en" and "emirates id" in m["final_text"].lower(),
+        # the goal says "open a relevant page": the search results page itself does not count
+        ok=lambda m: "u.ae/en/" in m["final_url"] and "search-result" not in m["final_url"]
+        and "emirates id" in m["final_text"].lower(),
     ),
     "uae_gov_arabic": dict(
         url="https://u.ae/ar",
         goal="This page is in Arabic. Use the website's search to find information about renewing the Emirates ID, and open a relevant page.",
-        ok=lambda m: m["final_url"].rstrip("/") != "https://u.ae/ar" and "الهوية" in m["final_text"],
+        ok=lambda m: "u.ae/ar/" in m["final_url"] and "search-result" not in m["final_url"]
+        and "الهوية" in m["final_text"],
     ),
     "dewa_tariff": dict(
         url="https://www.dewa.gov.ae/en",

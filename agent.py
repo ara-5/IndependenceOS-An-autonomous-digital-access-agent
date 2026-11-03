@@ -244,8 +244,11 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 try:
                     page.locator(f'[data-aid="{act["id"]}"]').press("Enter", timeout=3000)
                     note("press_enter", label=elements[act["id"]]["label"])
-                    history.append(f'pressed Enter in [{act["id"]}]')
+                    before = page.url
                     _settle(page)
+                    history.append(f'pressed Enter in the "{elements[act["id"]]["label"]}" field'
+                                   + (f'; the page changed to: {page.title()[:60]} ({page.url[:100]}). '
+                                      'The search has run; look at the results below.' if page.url != before else ""))
                 except Exception as ex:
                     m["bad_action"] += 1
                     history.append(f"press_enter failed: {str(ex)[:80]}")
