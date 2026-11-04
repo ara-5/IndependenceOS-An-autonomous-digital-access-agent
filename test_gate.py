@@ -90,3 +90,17 @@ def test_a_plain_dropdown_needs_no_consent(tmp_path):
     asked = []
     run_html(tmp_path, html, [{"action": "select", "id": 0, "value": "B"}], approve=lambda q: asked.append(q) or False)
     assert asked == []
+
+
+def test_a_page_that_blocks_bots_ends_the_run_at_once(tmp_path):
+    html = "<html><head><title>Access Denied</title></head><body><h1>Access Denied</h1><p>You don't have permission to access this server.</p></body></html>"
+    asked = []
+    m = run_html(tmp_path, html, [{"action": "ask_user", "question": "q"}], approve=lambda q: True)
+    assert m["blocked"] and m["steps"] == 0 and asked == []
+
+
+def test_an_ordinary_page_that_mentions_access_denied_is_not_a_block(tmp_path):
+    form = "".join(f'<a href="#">link {i}</a> ' for i in range(10))
+    html = f"<html><body><h1>Error messages</h1><p>Access denied means the server refused.</p>{form}</body></html>"
+    m = run_html(tmp_path, html, [{"action": "done"}], approve=lambda q: True)
+    assert not m["blocked"]

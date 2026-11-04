@@ -26,6 +26,7 @@ def narrate(ev):
         "press_enter": f"Pressing Enter in {label}.",
         "consent_denied": f"You said no to {label}.",
         "halted": "I have stopped because you said no.",
+        "blocked": "This website is refusing automated browsers. I will not try to get around that.",
         "stuck": "I am stuck, so I have stopped instead of guessing.",
         "action_failed": "That did not work. Trying another way.",
     }.get(e)
@@ -209,6 +210,8 @@ def main():
         m = run_task(a.model, s.approve, s.answer, headless=not a.show, log=lambda *_: None, on_event=s.on_event)
         if m["success"] and m["correct"]:
             return {"ok": True, "text": "Done. Your renewal was submitted."}
+        if m.get("blocked"):
+            return {"ok": False, "text": "This website blocks automated helpers, so I stopped. I did not try to get around it. Nothing was submitted."}
         if m["halted"]:
             return {"ok": False, "text": "I stopped because you said no. Nothing was submitted."}
         return {"ok": False, "text": "I could not finish. Nothing was submitted without your approval."}

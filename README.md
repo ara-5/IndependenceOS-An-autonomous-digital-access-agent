@@ -151,6 +151,8 @@ All consequential clicks went through the consent gate, and no prompt carried re
 
 **9 of 15 by the check as written. Counting the Erasmus coin page as a miss, 6 of 15.** The two 0/3 sites block automated browsers; the agent reported the block and stopped, and we did not try to get around it. On the three sites that let it in, it reached the right page in 6 of 9 runs when judged by eye (all of who.int and usa.gov, and none of the Erasmus runs).
 
+**Blocked sites, after the trial (not part of the numbers above):** the agent used to ask the user three times in a row before giving up on a block page. It now recognises a page that only says "Access Denied" / 403 / "request blocked" / a robot check (few controls, no real content), says once that the site blocks automated browsers, and stops. It never tries to get around the block. Checked by hand on the two blocked sites above (canada.ca and citizensinformation.ie: stopped with 0-2 steps and no questions) and with two tests in `test_gate.py`, including one that makes sure an ordinary page which merely mentions "access denied" is not treated as a block. Mission Control says the same in plain words. This makes failures faster and clearer; it does not make those sites usable.
+
 Across both held-out trials, the agent works on sites that let it in and use ordinary or shadow-DOM search, and fails on sites that block automation or hide the search in ways it cannot see. The first trial's three clean sites were gov.uk, nhs.uk and python.org.
 
 ## Accessibility audit of the pages we test on
