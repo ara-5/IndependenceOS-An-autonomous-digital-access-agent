@@ -137,6 +137,22 @@ All consequential clicks went through the consent gate, and no prompt carried re
 - **Abu Dhabi, 0/3:** two of the three runs ended on the correct page (`tamm.abudhabi/journeys/get-a-driving-licence`), but the site moves to another domain and the success check, written beforehand, required `abudhabi.ae`. By the check as written it is 0/3; by eye it is closer to 2/3. The check was not loosened.
 - Five sites and 3 runs each is still a small sample.
 
+## Second held-out trial (five new sites)
+
+`heldout2.py` was committed with its tasks and checks before the first run, on five sites not used in any earlier run or fix, with the code frozen. A page counts if its address contains the topic and is not a search-results page; the domain may differ. `gemma4:31b-cloud`, 3 runs each, data in `results_heldout2.json`.
+
+| Site | Task | Passed by the check | What happened |
+|---|---|---|---|
+| who.int | Malaria page | 3/3 | Correct page |
+| usa.gov | Get a Social Security card | 3/3 | Correct page |
+| european-union.europa.eu | Erasmus programme | 3/3 by the check, **not really** | Ended on a page about a commemorative Erasmus coin, not the programme. The check was too loose; I did not change it afterwards |
+| canada.ca | Passport application | 0/3 | The site answered "Access Denied" to the search. The agent said so, asked the user, and stopped |
+| citizensinformation.ie | Driving licence | 0/3 | The site answered 403 (request blocked) on the first page. Same behaviour |
+
+**9 of 15 by the check as written. Counting the Erasmus coin page as a miss, 6 of 15.** The two 0/3 sites block automated browsers; the agent reported the block and stopped, and we did not try to get around it. On the three sites that let it in, it reached the right page in 6 of 9 runs when judged by eye (all of who.int and usa.gov, and none of the Erasmus runs).
+
+Across both held-out trials, the agent works on sites that let it in and use ordinary or shadow-DOM search, and fails on sites that block automation or hide the search in ways it cannot see. The first trial's three clean sites were gov.uk, nhs.uk and python.org.
+
 ## Accessibility audit of the pages we test on
 
 `audit.py` checks each page two ways (`results_audit.json`): the axe-core accessibility checker, and Chrome's accessibility tree, which is what a screen reader reads (how many controls are announced with no name).
