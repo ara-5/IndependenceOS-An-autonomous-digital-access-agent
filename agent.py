@@ -83,7 +83,7 @@ SNAPSHOT_JS = """
   const sel = 'input,select,textarea,button,a,[onclick],[role=button],[role=checkbox]';
   const out = [];
   document.querySelectorAll('[data-aid]').forEach(e => e.removeAttribute('data-aid'));
-  const all = [...document.querySelectorAll(sel)].filter(el => el.getClientRects().length);
+  const all = [...document.querySelectorAll(sel)].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
   let keep = all, below = 0;
   if (all.length > 40) {
     // Big pages: the page's own content is listed even below the fold (clicking scrolls to it), while
@@ -113,6 +113,14 @@ SNAPSHOT_JS = """
     if (isField && tag !== 'select') d.value = el.value;
     if (tag === 'select') { d.value = el.value; d.options = [...el.options].map(o => o.text); }
     if (el.classList && el.classList.contains('box')) d.checked = el.classList.contains('on');
+    // A control that submits a form is consequential whatever it is called ("Go", "Next"), except in a search form.
+    const f = el.form;
+    if (f && ((tag === 'button' && el.type === 'submit') || (tag === 'input' && ['submit', 'image'].includes(el.type)))) {
+      const isSearch = f.matches('[role=search]') || !!f.closest('[role=search]') || !!f.querySelector('input[type=search]')
+        || /search/i.test([f.id, f.className, f.getAttribute('action') || ''].join(' '))
+        || (isField ? false : /search/i.test(label || ''));
+      if (!isSearch) d.submit = true;
+    }
     out.push(d);
   });
   // Prefer the main content so a long navigation menu does not crowd out what the page is about.
@@ -378,7 +386,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
             loc = page.locator(f'[data-aid="{el["id"]}"]')
             try:
                 if kind == "click":
-                    if CONSEQUENTIAL.search(el["label"]):
+                    if CONSEQUENTIAL.search(el["label"]) or el.get("submit"):
                         verdict = consent(f'Click "{el["label"]}"?', el["label"], is_final(el["label"]))
                         if verdict is None:
                             break

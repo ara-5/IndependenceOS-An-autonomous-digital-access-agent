@@ -128,10 +128,6 @@ def make_server(session, port=8765, listen=None):
             self.end_headers()
             self.wfile.write(body)
 
-        def _body(self):
-            n = int(self.headers.get("Content-Length") or 0)
-            return json.loads(self.rfile.read(n) or b"{}")
-
         def _allowed(self, post):
             """Only this page may talk to the server. Without this, any website open in the same browser
             could POST to 127.0.0.1 and approve a consent request (or read the event stream via DNS rebinding)."""
@@ -181,12 +177,13 @@ def make_server(session, port=8765, listen=None):
                 self.send_error(404)
 
         def do_POST(self):
+            raw = self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1 << 20))  # read first, so a refusal is not a reset
             if not self._allowed(post=True):
                 return
             if self.path == "/start":
                 self._json({"started": session.start()})
             elif self.path == "/reply":
-                b = self._body()
+                b = json.loads(raw or b"{}")
                 self._json({"ok": session.reply(int(b["id"]), b["value"])})
             elif self.path == "/listen":
                 if listen is None:

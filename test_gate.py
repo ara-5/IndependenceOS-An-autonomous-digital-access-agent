@@ -40,3 +40,39 @@ def test_enter_in_a_search_box_needs_no_consent(tmp_path):
     asked = []
     run(tmp_path, [{"action": "press_enter", "id": 1}], approve=lambda q: asked.append(q) or False)
     assert asked == []
+
+
+def run_html(tmp_path, html, actions, approve):
+    page = tmp_path / "other.html"
+    page.write_text(html, encoding="utf-8")
+    script = iter(actions)
+    real = agent.ask_llm
+    agent.ask_llm = lambda model, msgs: json.dumps(next(script, {"action": "done"}))
+    try:
+        return agent.run_task("m", approve, lambda q: "", url=page.as_uri(), goal="g", max_steps=3, log=lambda *_: None)
+    finally:
+        agent.ask_llm = real
+
+
+SENDS = "onsubmit=\"event.preventDefault(); document.body.innerHTML = '<p>FORM WAS SENT</p>'\""
+
+
+def test_a_submit_button_needs_consent_whatever_it_is_called(tmp_path):
+    html = f'<form {SENDS}><input type="text" name="u"><button type="submit">Go</button></form>'
+    asked = []
+    m = run_html(tmp_path, html, [{"action": "click", "id": 1}], approve=lambda q: asked.append(q) or False)
+    assert len(asked) == 1 and "FORM WAS SENT" not in m["final_text"]
+
+
+def test_a_button_with_no_type_in_a_form_also_submits(tmp_path):
+    html = f'<form {SENDS}><input type="text" name="u"><button>Proceed</button></form>'
+    asked = []
+    run_html(tmp_path, html, [{"action": "click", "id": 1}], approve=lambda q: asked.append(q) or False)
+    assert len(asked) == 1
+
+
+def test_a_search_form_button_needs_no_consent(tmp_path):
+    html = f'<form role="search" {SENDS}><input type="text" name="q"><button type="submit">Go</button></form>'
+    asked = []
+    run_html(tmp_path, html, [{"action": "click", "id": 1}], approve=lambda q: asked.append(q) or False)
+    assert asked == []
