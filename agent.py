@@ -82,8 +82,17 @@ SNAPSHOT_JS = """
   };
   const sel = 'input,select,textarea,button,a,[onclick],[role=button],[role=checkbox]';
   const out = [];
-  document.querySelectorAll('[data-aid]').forEach(e => e.removeAttribute('data-aid'));
-  const all = [...document.querySelectorAll(sel)].filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+  // Collect from the page and from inside open shadow roots (custom elements such as MDN's search).
+  const deep = (root, q) => {   // keeps document order, descending into a shadow root where its host sits
+    const found = [];
+    root.querySelectorAll('*').forEach(h => {
+      if (h.matches(q)) found.push(h);
+      if (h.shadowRoot) found.push(...deep(h.shadowRoot, q));
+    });
+    return found;
+  };
+  deep(document, '[data-aid]').forEach(e => e.removeAttribute('data-aid'));
+  const all = deep(document, sel).filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
   let keep = all, below = 0;
   if (all.length > 40) {
     // Big pages: the page's own content is listed even below the fold (clicking scrolls to it), while
@@ -102,7 +111,14 @@ SNAPSHOT_JS = """
   keep.forEach(el => {
     const tag = el.tagName.toLowerCase();
     const isField = ['input', 'select', 'textarea'].includes(tag);
-    const own = (el.innerText || '').trim().slice(0, 60);
+    // visible text without <style>/<script> content; icon-only controls fall back to title, alt, or the name of the
+    // custom element / class they belong to ("mdn-search-button"), so they are not blank.
+    const words = n => n.nodeType === 3 ? n.textContent : (/^(STYLE|SCRIPT)$/.test(n.tagName) ? '' : [...n.childNodes].map(words).join(' '));
+    const host = el.getRootNode && el.getRootNode().host;
+    const own = (words(el).replace(/\s+/g, ' ').trim()
+      || el.title || (el.querySelector('img[alt],svg title') || {}).alt || (el.querySelector('svg title') || {}).textContent
+      || (host ? host.tagName.toLowerCase() : '') || String(el.className && el.className.baseVal === undefined ? el.className : '').split(/\s+/)[0]
+      || '').trim().slice(0, 60);
     const label = el.getAttribute('aria-label')
       || (el.labels && el.labels[0] && el.labels[0].innerText.trim())
       || (isField ? near(el) : own || after(el) || near(el));
