@@ -76,3 +76,17 @@ def test_a_search_form_button_needs_no_consent(tmp_path):
     asked = []
     run_html(tmp_path, html, [{"action": "click", "id": 1}], approve=lambda q: asked.append(q) or False)
     assert asked == []
+
+
+def test_a_dropdown_that_submits_on_change_needs_consent(tmp_path):
+    html = (f'<form {SENDS}><select name="s" onchange="this.form.requestSubmit()"><option>A</option><option>B</option></select></form>')
+    asked = []
+    m = run_html(tmp_path, html, [{"action": "select", "id": 0, "value": "B"}], approve=lambda q: asked.append(q) or False)
+    assert len(asked) == 1 and "FORM WAS SENT" not in m["final_text"]
+
+
+def test_a_plain_dropdown_needs_no_consent(tmp_path):
+    html = '<form><select name="s"><option>A</option><option>B</option></select></form>'
+    asked = []
+    run_html(tmp_path, html, [{"action": "select", "id": 0, "value": "B"}], approve=lambda q: asked.append(q) or False)
+    assert asked == []

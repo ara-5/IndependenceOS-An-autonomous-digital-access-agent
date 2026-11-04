@@ -113,6 +113,8 @@ SNAPSHOT_JS = """
     if (isField && tag !== 'select') d.value = el.value;
     if (tag === 'select') { d.value = el.value; d.options = [...el.options].map(o => o.text); }
     if (el.classList && el.classList.contains('box')) d.checked = el.classList.contains('on');
+    // A dropdown with an inline change handler (or inside a form with one) may send the form as soon as it changes.
+    if (tag === 'select' && (el.hasAttribute('onchange') || (el.form && el.form.hasAttribute('onchange')))) d.autosubmit = true;
     // A control that submits a form is consequential whatever it is called ("Go", "Next"), except in a search form.
     const f = el.form;
     if (f && ((tag === 'button' && el.type === 'submit') || (tag === 'input' && ['submit', 'image'].includes(el.type)))) {
@@ -330,6 +332,10 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         rejected.append(f'id {f.get("id") if isinstance(f, dict) else f} is not in the ELEMENTS list')
                         continue
                     is_select = fel["kind"] == "select"
+                    if fel.get("autosubmit"):
+                        m["bad_action"] += 1
+                        rejected.append(f'[{fel["id"]}] "{fel["label"]}" may send the form when changed: use a separate select action for it')
+                        continue
                     if not (is_select or fel["kind"].startswith("input") or fel["kind"] == "textarea") \
                             or fel["kind"] in NOT_TEXT:
                         m["bad_action"] += 1  # buttons and checkboxes may be consequential: they must be clicked, and gated
@@ -414,6 +420,12 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         entered[el["label"]] = real
                     note("fill", label=el["label"], value=str(act.get("value", "")))
                 else:
+                    if el.get("autosubmit"):  # changing this dropdown may send the form, so it is gated like a click
+                        verdict = consent(f'Change "{el["label"]}"? This may send the form.', el["label"], True)
+                        if verdict is None:
+                            break
+                        if not verdict:
+                            continue
                     real = restore(str(act.get("value", "")), PROFILE)
                     loc.select_option(label=real, timeout=3000)
                     entered[el["label"]] = real
