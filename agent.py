@@ -398,7 +398,10 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                             break
                         if not verdict:
                             continue
-                    loc.click(timeout=3000)
+                    try:
+                        loc.click(timeout=3000)
+                    except Exception:  # visually hidden controls (e.g. "Skip to search") cannot be clicked by pointer
+                        loc.evaluate("e => e.click()")
                     note("click", label=el["label"])
                 elif kind == "fill":
                     # real data is substituted only here, locally; the log keeps the placeholder

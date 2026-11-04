@@ -117,6 +117,24 @@ All consequential clicks went through the consent gate, and no prompt carried re
 - DEWA answered "Access Denied" (its bot protection) on a subpage in an earlier round, in which the agent said so, asked the user and stopped. `dubai.ae` returns "Access Denied" to automated browsers outright. We did not try to get around either.
 - The agent shows page content and on-screen header items, can scroll and press Enter, fills several text fields at once, waits for script-driven pages, sees the page title and address, and stops after 3 questions in a row without acting. Before a final submit it reads back what will be sent (`readback.py`).
 
+## Held-out trial (sites the agent was never tuned on)
+
+`heldout.py` runs five public sites that were never used to tune or debug the agent. The tasks and success checks were written before the first run, and the agent was not changed between writing them and reading the results. Read-only: every consequential click is refused. `gemma4:31b-cloud`, 3 runs each, data in `results_heldout.json`.
+
+| Site | Task | Passed |
+|---|---|---|
+| gov.uk | Search for passport renewal, open a relevant page | 3/3 |
+| nhs.uk | Search for flu, open the flu page | 3/3 |
+| python.org | Search for asyncio, open a page that mentions it | 3/3 |
+| developer.mozilla.org | Search for fetch(), open its documentation | **0/3** |
+| abudhabi.ae | Search for a driving licence, open a relevant page | **0/3** |
+
+**9 of 15 runs passed (3 of 5 sites).** This is the number to trust over the tuned-site results above.
+
+- **MDN, 0/3:** the site's search is a custom widget whose button has no label, so it never appears in the agent's element list. The agent clicked a hidden "Skip to search" link, the click timed out each time, and it never tried anything else. A fallback JavaScript click for hidden controls was added afterwards, but the run still failed (3 more runs, not counted above), because the real search control is still not visible to the agent. Not fixed.
+- **Abu Dhabi, 0/3:** two of the three runs ended on the correct page (`tamm.abudhabi/journeys/get-a-driving-licence`), but the site moves to another domain and the success check, written beforehand, required `abudhabi.ae`. By the check as written it is 0/3; by eye it is closer to 2/3. The check was not loosened.
+- Five sites and 3 runs each is still a small sample.
+
 ## Accessibility audit of the pages we test on
 
 `audit.py` checks each page two ways (`results_audit.json`): the axe-core accessibility checker, and Chrome's accessibility tree, which is what a screen reader reads (how many controls are announced with no name).
@@ -171,8 +189,8 @@ python -m pytest                  # all tests
 
 ## Known limitations
 
-- Only four real portal tasks have been tried, all used to tune the agent, so reliability on a new portal is unknown (Arabic on u.ae is unstable). Some sites block automated browsers.
-- Any control that submits a form now needs consent whatever its label, except in search forms (tests in `test_gate.py`). A dropdown that submits on change, and a link or script that sends data, are not gated.
+- On five sites it was never tuned on, 3 worked and 2 did not (see the held-out trial). The four portal tasks above were used to tune the agent (Arabic on u.ae is unstable). Some sites block automated browsers.
+- Any control that submits a form now needs consent whatever its label, except in search forms (tests in `test_gate.py`). A dropdown with an inline change handler is gated too (tested). Handlers added by scripts, and links or scripts that send data, are not detected.
 - Outside forms (for example a script-driven button), the gate still relies on label keywords. The `unapproved submits` counter exists to catch misses.
 - The model in the earlier results runs in the cloud, so user data would leave the device. `redact.py` is the planned mitigation, and it is not connected yet.
 - Local speech recognition (`stt.py`, faster-whisper) is verified on synthesized speech only. It has not been tested with a real microphone, accents or noise, and not with Arabic.
