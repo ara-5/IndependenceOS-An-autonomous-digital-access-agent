@@ -104,3 +104,9 @@ def test_an_ordinary_page_that_mentions_access_denied_is_not_a_block(tmp_path):
     html = f"<html><body><h1>Error messages</h1><p>Access denied means the server refused.</p>{form}</body></html>"
     m = run_html(tmp_path, html, [{"action": "done"}], approve=lambda q: True)
     assert not m["blocked"]
+
+
+def test_a_login_form_with_a_captcha_field_is_not_a_block(tmp_path):
+    html = '<html><body><h1>Sign in</h1><p>Please complete the captcha.</p><input type="text" aria-label="captcha"><button type="button">Back</button></body></html>'
+    m = run_html(tmp_path, html, [{"action": "done"}], approve=lambda q: True)
+    assert not m["blocked"]

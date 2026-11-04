@@ -260,7 +260,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 _settle(page)
                 snap = page.evaluate(SNAPSHOT_JS)
             elements = {e["id"]: e for e in snap["elements"]}
-            if len(elements) < 8 and BLOCKED.search(page.title() + " " + snap["text"]):
+            if len(elements) < 8 and not any(e["kind"].startswith("input") or e["kind"] in ("select", "textarea") for e in snap["elements"]) and BLOCKED.search(page.title() + " " + snap["text"]):
                 m["blocked"] = True  # say so once and stop: we never try to get around a site's bot protection
                 m["summary"] = "This website blocks automated browsers."
                 note("blocked", url=page.url[:120])
