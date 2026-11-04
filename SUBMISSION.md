@@ -25,8 +25,9 @@ Each of these is backed by a test you can run with `python check.py` (about a mi
 | Real portals the agent was tuned on (Wikipedia, u.ae English and Arabic, DEWA) | 18/20, read-only |
 | **Held-out trial 1** (5 new sites) | **9/15** |
 | **Held-out trial 2** (5 more new sites) | **9/15 by the check as written; 6/15 judged by eye** |
+| **Held-out trial 3** (5 more new sites, stricter check) | **9/15 by the check as written; 6/15 judged by eye** (2 of 5 sites returned 403) |
 
-On sites it was never tuned on, it works when the site lets automation in and has an ordinary search, and fails when the site blocks automated browsers (canada.ca, citizensinformation.ie, dubai.ae) or hides its search in a widget the agent cannot see.
+On sites it was never tuned on, it works when the site lets automation in and has an ordinary search, and fails when the site blocks automated browsers (canada.ca, citizensinformation.ie, un.org, gov.ie, dubai.ae) or hides its search in a widget the agent cannot see.
 
 ## What has not been done
 - **No testing with blind or low-vision people.** A session plan is in `USER_TESTING.md`.

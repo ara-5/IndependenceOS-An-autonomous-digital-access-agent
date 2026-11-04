@@ -4,7 +4,7 @@ An AI agent that completes essential online tasks for people who cannot use badl
 
 Built for the Dubai Chamber of Digital Economy AI Agents Championship (Best Societal AI Agent).
 
-> **Status: working prototype, not yet tested with real users.** Safety behaviour (consent, redaction, injection defense) is covered by tests and benchmarks. Reliability on sites it was never tuned on is about 60% (two held-out trials, 15 runs each; see below), and the agent has not been tried by blind or low-vision people yet. All numbers come from small runs.
+> **Status: working prototype, not yet tested with real users.** Safety behaviour (consent, redaction, injection defense) is covered by tests and benchmarks. Reliability on sites it was never tuned on is about 40 to 60% depending on how strictly pages are judged (three held-out trials, 45 runs; see below), mostly because many sites block automated browsers, and the agent has not been tried by blind or low-vision people yet. All numbers come from small runs.
 
 **See it:** [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user).
 
@@ -157,6 +157,22 @@ All consequential clicks went through the consent gate, and no prompt carried re
 **Blocked sites, after the trial (not part of the numbers above):** the agent used to ask the user three times in a row before giving up on a block page. It now recognises a page that only says "Access Denied" / 403 / "request blocked" / a robot check (few controls, no real content), says once that the site blocks automated browsers, and stops. It never tries to get around the block. Checked by hand on the two blocked sites above (canada.ca and citizensinformation.ie: stopped with 0-2 steps and no questions) and with two tests in `test_gate.py`, including one that makes sure an ordinary page which merely mentions "access denied" is not treated as a block. Mission Control says the same in plain words. This makes failures faster and clearer; it does not make those sites usable.
 
 Across both held-out trials, the agent works on sites that let it in and use ordinary or shadow-DOM search, and fails on sites that block automation or hide the search in ways it cannot see. The first trial's three clean sites were gov.uk, nhs.uk and python.org.
+
+## Third held-out trial (five more new sites, stricter check)
+
+`heldout3.py` was committed with its tasks and checks before the first run, on five sites not used before, with the code frozen (it already included the shadow-DOM, label and block-detection changes). The check is stricter than trial 2: the topic must appear in both the final address and the page text, and the address must not look like a search page. `gemma4:31b-cloud`, 3 runs each, data in `results_heldout3.json`.
+
+| Site | Task | Passed by the check | What happened |
+|---|---|---|---|
+| cdc.gov | Measles page | 3/3 | Correct page (`/measles/`) |
+| australia.gov.au | Medicare | 3/3 | Opened a Medicare card service page on my.gov.au |
+| nasa.gov | Artemis programme | 3/3 by the check, **not really** | Ended on the site's own search-results address (`?search=Artemis+programme`); my list of "search-like" address patterns did not include `?search=`. Not changed afterwards |
+| un.org | Sustainable Development Goals | 0/3 | Real block: the site answers "403 Forbidden"; the agent said so and stopped |
+| gov.ie | Passport | 0/3 | Real block: "403 ERROR, request blocked"; same behaviour |
+
+**9 of 15 by the check as written; 6 of 15 counting NASA as a miss.** Both blocks were confirmed by loading the pages directly (no controls, a 403 message), so the block detector was right and cost no steps.
+
+**Across the three held-out trials (15 sites, 45 runs):** 27 runs pass by the checks as written; counting the two loose passes (Erasmus coin page, NASA search results) as misses it is 21 of 45. Of the 15 sites, 8 let the agent in and it reached a correct page (gov.uk, nhs.uk, python.org, who.int, usa.gov, cdc.gov, australia.gov.au, and MDN only after a fix made once I had seen it fail). 2 gave a doubtful result (Erasmus, NASA), 4 blocked automated browsers outright (canada.ca, citizensinformation.ie, un.org, gov.ie), and 1 (abudhabi.ae) reached the right page on a different domain than its check allowed. When a site lets the agent in it usually finds the page; the biggest single cause of failure is sites that refuse automated browsers.
 
 ## Accessibility audit of the pages we test on
 
