@@ -57,9 +57,10 @@
 
   <div class="row">
     <button id="start">Start the tenancy renewal</button>
+    <button id="guide">Guide me from my clipboard</button>
     <label class="opt"><input type="checkbox" id="speak" checked> Read everything aloud</label>
   </div>
-  <p class="hint">Keyboard: <kbd>Y</kbd> yes, <kbd>N</kbd> no, <kbd>M</kbd> speak your answer (on-device microphone).</p>
+  <p class="hint">Keyboard: <kbd>Y</kbd> yes, <kbd>N</kbd> no, <kbd>M</kbd> speak your answer (on-device microphone), <kbd>G</kbd> guide me from the page text you copied (for websites that block me).</p>
 
   <div id="prompt"></div>
 
@@ -154,9 +155,19 @@ async function listenAnswer() {
   } else { log('You', r.text, 'you'); send(r.text); }
 }
 
+async function guideMe() {
+  setState('working', 'Reading your copied page', 'You do the clicking; I tell you where.');
+  const r = await (await fetch('/guide', { method:'POST', headers:{'Content-Type':'application/json'}, body:'{}' })).json();
+  if (!r.text) { say(r.error || 'I could not guide you.'); setState('', 'Ready', r.error || ''); return; }
+  log('Guide', r.text); say(r.text); setState('', 'Ready', 'Those are your steps. Ask again after each new page.');
+}
+$('guide').onclick = guideMe;
+
 document.addEventListener('keydown', e => {
-  if (!current || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  if (k === 'g') { guideMe(); return; }
+  if (!current) return;
   if (current.kind === 'consent' && k === 'y') { log('You', 'Yes', 'you'); send(true); }
   else if (current.kind === 'consent' && k === 'n') { log('You', 'No', 'you'); send(false); }
   else if (k === 'm') listenAnswer();

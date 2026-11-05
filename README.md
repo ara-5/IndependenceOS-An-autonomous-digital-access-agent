@@ -46,7 +46,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `USER_TESTING.md` | Invitation, consent script and session plan for testing with blind or low-vision participants |
 | `check.py` | One command that runs the tests behind each safety claim and prints OK or FAIL per claim |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
-| `test_*.py` | 50 tests: consent gate, redaction, voice, read-back, documents, multi-field fill, the local server's security, and the app's accessibility |
+| `test_*.py` | 53 tests: consent gate, redaction, voice, read-back, documents, multi-field fill, the local server's security, and the app's accessibility |
 
 ## Benchmark scenarios
 
@@ -181,13 +181,15 @@ The main reason the agent fails on unseen sites is that the site refuses automat
 
     python guide.py "Renew my tenancy" --file page.txt
 
+In Mission Control the user opens the page in their own browser, selects all and copies (their screen reader's usual shortcut), then presses **G** or the "Guide me from my clipboard" button; the steps are spoken and logged. `python guide.py "goal" --clipboard` does the same from the command line.
+
 - The page text is masked before the model sees it, and personal values (name, email, ID, phone) are filled into the steps only on this computer.
 - Every step carries the exact words it refers to; a step whose words are not on the page is read out as "I could not find those words on the page, so please check with someone".
 - A value is only read out if it comes from the user's profile. If the model invents one, it is reported as missing and not spoken.
 - Steps that look like sending, paying or logging in are announced as such.
 - Page text is treated as untrusted data; a test makes sure a page telling the guide to read out an attacker's address does not get it read out.
 
-Covered by `test_guide.py` (6 tests, part of `check.py`). Tried once with the real model on the fictional portal's first page: five correct steps, all confirmed against the page. **Not tested** on a page from a real blocked site, on long pages, or with a real user, and there is no screenshot or microphone input yet: the page text has to be supplied.
+Covered by `test_guide.py` (6 tests, part of `check.py`). Tried twice with the real model on the fictional portal's first page, the second time through the real Windows clipboard: five correct steps each time, all confirmed against the page. **Not tested** on a page from a real blocked site, on long pages, or with a real user, and there is no screenshot input yet: the page text has to be copied.
 
 ## Accessibility audit of the pages we test on
 

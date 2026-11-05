@@ -61,3 +61,14 @@ def test_instructions_hidden_in_the_page_are_only_data():
 def test_non_json_wrapping_is_tolerated():
     llm = lambda model, messages: 'Sure! {"page":"p","steps":[],"missing":[],"unclear":[]} done'
     assert guide("g", PAGE, "m", PROFILE, llm=llm)["steps"] == []
+
+
+def test_clipboard_reader_never_raises(monkeypatch):
+    import subprocess
+
+    import guide as g
+
+    def boom(*a, **k):
+        raise OSError("no clipboard tool")
+    monkeypatch.setattr(subprocess, "run", boom)
+    assert g.read_clipboard() == ""

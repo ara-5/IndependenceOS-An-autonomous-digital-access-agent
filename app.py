@@ -116,7 +116,7 @@ class Session:
             self.emit("say", text=text)
 
 
-def make_server(session, port=8765, listen=None):
+def make_server(session, port=8765, listen=None, guide_me=None):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *a):
             pass
@@ -186,6 +186,11 @@ def make_server(session, port=8765, listen=None):
             elif self.path == "/reply":
                 b = json.loads(raw or b"{}")
                 self._json({"ok": session.reply(int(b["id"]), b["value"])})
+            elif self.path == "/guide":
+                if guide_me is None:
+                    self._json({"text": "", "error": "guided mode is not set up"})
+                else:
+                    self._json(guide_me())
             elif self.path == "/listen":
                 if listen is None:
                     self._json({"text": "", "error": "on-device listening is not set up"})
@@ -220,7 +225,19 @@ def main():
         from stt import listen
     except Exception:
         listen = None
-    server = make_server(Session(run), a.port, listen)
+    def guide_me():
+        """Guided mode: read the page text the user copied and say what to click and type."""
+        from guide import guide, read_clipboard, to_speech
+        from agent import GOAL, PROFILE
+        text = read_clipboard()
+        if len(text) < 20:
+            return {"text": "", "error": "I found no page text on your clipboard. Open the page, select all, copy, then ask me again."}
+        try:
+            return {"text": to_speech(guide(GOAL, text, a.model, PROFILE))}
+        except Exception as ex:  # a bad model reply must be spoken, not silent
+            return {"text": "", "error": f"I could not make sense of that page: {str(ex)[:80]}"}
+
+    server = make_server(Session(run), a.port, listen, guide_me)
     print(f"Mission Control on http://127.0.0.1:{a.port}  (Ctrl+C to stop)")
     server.serve_forever()
 

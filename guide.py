@@ -38,6 +38,18 @@ Rules:
 - Short sentences, everyday words."""
 
 
+def read_clipboard():
+    """Text the user has copied. Uses the operating system's own tool, so nothing extra is installed."""
+    import subprocess
+    cmds = {"win32": ["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"], "darwin": ["pbpaste"]}
+    cmd = cmds.get(sys.platform, ["xclip", "-selection", "clipboard", "-o"])
+    try:
+        out = subprocess.run(cmd, capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return out.stdout.decode("utf-8", "replace").strip()
+
+
 def _norm(s):
     return re.sub(r"\s+", " ", s).strip().lower()
 
@@ -105,8 +117,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("goal")
     ap.add_argument("--file", help="text of the page; reads standard input if omitted")
+    ap.add_argument("--clipboard", action="store_true", help="use the text you just copied")
     ap.add_argument("--model", default="gemma4:31b-cloud")
     a = ap.parse_args()
-    text = open(a.file, encoding="utf-8").read() if a.file else sys.stdin.read()
+    text = read_clipboard() if a.clipboard else open(a.file, encoding="utf-8").read() if a.file else sys.stdin.read()
     from agent import PROFILE
     print(to_speech(guide(a.goal, text, a.model, PROFILE)))

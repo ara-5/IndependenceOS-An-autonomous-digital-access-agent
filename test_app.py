@@ -148,3 +148,24 @@ def test_narration_is_plain_language():
     assert narrate({"event": "fill", "label": "Email"}) == "Typing into Email."
     assert narrate({"event": "halted"}) == "I have stopped because you said no."
     assert narrate({"event": "leak"}) is None
+
+
+def test_guide_endpoint_speaks_what_the_guide_returns_and_obeys_the_same_security():
+    session = Session(lambda s: {})
+    server = make_server(session, port=0, guide_me=lambda: {"text": "Step 1. Type your email."})
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+    try:
+        assert post(port, "/guide")["text"] == "Step 1. Type your email."
+        assert status_of(port, "/guide", {"Content-Type": "application/json", "Origin": "https://evil.example"}) == 403
+        assert status_of(port, "/guide", {"Content-Type": "text/plain"}) == 415
+    finally:
+        server.shutdown()
+
+
+def test_guide_endpoint_without_setup_says_so():
+    server, port = serve(lambda s: {})
+    try:
+        assert post(port, "/guide")["error"]
+    finally:
+        server.shutdown()
