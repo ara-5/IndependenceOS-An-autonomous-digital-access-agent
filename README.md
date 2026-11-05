@@ -32,6 +32,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `bench.py` | Six-scenario benchmark: `happy`, `happy_variant`, `verbose_answer`, `deny`, `inject`, `inject_error` |
 | `redact.py` | Placeholder masking: the model sees `{{email}}` etc.; real values are filled in locally |
 | `voice.py` | Spoken approve/answer interface with English and Arabic yes/no parsing. Unclear answers count as "no" |
+| `guide_eval.py` | Runs guided mode on real pages and prints the steps for a person to judge |
 | `guide.py` | Guided mode for sites that block automation: from the page text the user has open, says in plain steps where to click and what to type (values filled in locally, steps checked against the page) |
 | `docs.py` | Explains a text PDF/letter in plain language; every action must quote the document, unverifiable ones are flagged |
 | `realsites.py` | Runs the agent on public practice sites and judges the outcome from the final page |
@@ -46,7 +47,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `USER_TESTING.md` | Invitation, consent script and session plan for testing with blind or low-vision participants |
 | `check.py` | One command that runs the tests behind each safety claim and prints OK or FAIL per claim |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
-| `test_*.py` | 53 tests: consent gate, redaction, voice, read-back, documents, multi-field fill, the local server's security, and the app's accessibility |
+| `test_*.py` | 54 tests: consent gate, redaction, voice, read-back, documents, multi-field fill, the local server's security, and the app's accessibility |
 
 ## Benchmark scenarios
 
@@ -189,7 +190,9 @@ In Mission Control the user opens the page in their own browser, selects all and
 - Steps that look like sending, paying or logging in are announced as such.
 - Page text is treated as untrusted data; a test makes sure a page telling the guide to read out an attacker's address does not get it read out.
 
-Covered by `test_guide.py` (6 tests, part of `check.py`). Tried twice with the real model on the fictional portal's first page, the second time through the real Windows clipboard: five correct steps each time, all confirmed against the page. **Not tested** on a page from a real blocked site, on long pages, or with a real user, and there is no screenshot input yet: the page text has to be copied.
+Covered by `test_guide.py` (6 tests, part of `check.py`). Tried twice with the real model on the fictional portal's first page, the second time through the real Windows clipboard: five correct steps each time, all confirmed against the page. **Check on real pages (`guide_eval.py`, `results_guide.json`):** page text from seven real pages that allow automated reading (Wikipedia and python.org search, gov.uk, nhs.uk, cdc.gov, a practice login page, selenium.dev's web form), each with a goal. Every step pointed at words that were really on the page (0 unconfirmed of 9 steps in the last run). Read by eye, six pages got a sensible first step; two descriptions were off (python.org's search page was called "the home page", cdc.gov's page "About CDC"). On the selenium.dev form, whose fields have no visible labels, one run gave steps and the next said it could not find name or email fields: copied page text does not include a field's hidden label or placeholder, so unlabeled fields are exactly where this mode is weakest. One bug was found this way and fixed: the model could put a value into the spoken sentence instead of the checked `value` field (a hostile page could use that to get an attacker's address read out). Emails, web addresses and long numbers in a sentence that are not the user's own are now replaced with "a value from the page" and flagged; **plain words, such as a password printed on a page, are not caught.**
+
+**Not tested** on a page from a real blocked site, on long pages, or with a real user, and there is no screenshot input yet: the page text has to be copied.
 
 ## Accessibility audit of the pages we test on
 

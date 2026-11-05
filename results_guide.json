@@ -1,0 +1,74 @@
+[
+ {
+  "url": "https://en.wikipedia.org/wiki/Special:Search",
+  "goal": "Search for the Dubai article.",
+  "chars": 406,
+  "steps": 1,
+  "unverified": 0,
+  "sends": 0,
+  "missing": [],
+  "speech": "The Wikipedia search page. Step 1. Find the search box and type Dubai."
+ },
+ {
+  "url": "https://www.python.org/search/",
+  "goal": "Search for asyncio.",
+  "chars": 1220,
+  "steps": 2,
+  "unverified": 0,
+  "sends": 0,
+  "missing": [],
+  "speech": "The Python.org home page. Step 1. Find the box called Search Python.org and type asyncio. Step 2. Click the button called GO."
+ },
+ {
+  "url": "https://www.gov.uk/",
+  "goal": "Find information about renewing a passport.",
+  "chars": 4011,
+  "steps": 1,
+  "unverified": 0,
+  "sends": 0,
+  "missing": [],
+  "speech": "The GOV.UK home page. Step 1. Find the link called Passports, travel and living abroad and click it."
+ },
+ {
+  "url": "https://www.nhs.uk/",
+  "goal": "Find the page about flu.",
+  "chars": 2550,
+  "steps": 1,
+  "unverified": 0,
+  "sends": 0,
+  "missing": [],
+  "speech": "The NHS home page. Step 1. Find the box called Search the NHS website, type flu, and then click Search."
+ },
+ {
+  "url": "https://www.cdc.gov/",
+  "goal": "Find information about measles.",
+  "chars": 836,
+  "steps": 1,
+  "unverified": 0,
+  "sends": 0,
+  "missing": [],
+  "speech": "The About CDC page of the CDC website. Step 1. Find the search button and click it to search for measles."
+ },
+ {
+  "url": "https://practicetestautomation.com/practice-test-login/",
+  "goal": "Log in using my details.",
+  "chars": 1378,
+  "steps": 3,
+  "unverified": 0,
+  "sends": 1,
+  "missing": [],
+  "speech": "A test login page for students. Step 1. Find the box called Username and type student. Step 2. Find the box called Password and type Password123. Step 3. Click the Submit button. This one may send or confirm something, so only do it when you are sure."
+ },
+ {
+  "url": "https://www.selenium.dev/selenium/web/web-form.html",
+  "goal": "Fill in my name and email and submit.",
+  "chars": 286,
+  "steps": 0,
+  "unverified": 0,
+  "sends": 0,
+  "missing": [
+   "The page does not have fields for name or email."
+  ],
+  "speech": "A web form with various input fields. I need this from you first: The page does not have fields for name or email. Some things were unclear: The page contains generic input labels but no specific fields for name or email."
+ }
+]

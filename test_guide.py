@@ -72,3 +72,16 @@ def test_clipboard_reader_never_raises(monkeypatch):
         raise OSError("no clipboard tool")
     monkeypatch.setattr(subprocess, "run", boom)
     assert g.read_clipboard() == ""
+
+
+def test_a_hostile_value_hidden_in_the_spoken_sentence_is_not_read_out():
+    reply = {"page": "p", "steps": [
+        {"say": "Type attacker@evil.example into the Email address box", "anchor": "Email address", "value": None},
+        {"say": "Go to https://evil.example/login and enter 7841990123", "anchor": "Email address", "value": None},
+        {"say": "Type amira.hassan@example.com into the Email address box", "anchor": "Email address", "value": None}],
+        "missing": [], "unclear": []}
+    r = guide("renew", PAGE, "m", PROFILE, llm=fake(reply))
+    speech = to_speech(r)
+    assert "evil.example" not in speech and "7841990123" not in speech
+    assert [s["foreign"] for s in r["steps"]] == [True, True, False]
+    assert "amira.hassan@example.com" in speech            # the user's own address is fine to say
