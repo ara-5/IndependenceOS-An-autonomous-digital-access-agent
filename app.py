@@ -211,7 +211,7 @@ def main():
         if m["success"] and m["correct"]:
             return {"ok": True, "text": "Done. Your renewal was submitted."}
         if m.get("blocked"):
-            return {"ok": False, "text": "This website blocks automated helpers, so I stopped. I did not try to get around it. Nothing was submitted."}
+            return {"ok": False, "text": "This website blocks automated helpers, so I stopped. I did not try to get around it. Nothing was submitted. If you open the page yourself, guided mode can tell you what to click and type."}
         if m["halted"]:
             return {"ok": False, "text": "I stopped because you said no. Nothing was submitted."}
         return {"ok": False, "text": "I could not finish. Nothing was submitted without your approval."}

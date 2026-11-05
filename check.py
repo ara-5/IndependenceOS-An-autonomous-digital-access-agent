@@ -13,6 +13,7 @@ CLAIMS = [
     ("Unclear or missing answers count as NO (never approve by accident)", ["test_voice.py"]),
     ("Read-back lists exactly what will be sent", ["test_readback.py"]),
     ("Letters are explained with verified quotes; unverifiable items are flagged", ["test_docs.py"]),
+    ("Guided mode for blocked sites: personal data stays local, steps are checked against the page, invented values are never read out", ["test_guide.py"]),
     ("Several fields can be filled at once; checkboxes and unknown ids are refused", ["test_fill_many.py"]),
     ("Mission Control: other websites cannot approve consent; defaults to No; answers cannot be changed twice",
      ["test_app.py", "test_ui.py"]),

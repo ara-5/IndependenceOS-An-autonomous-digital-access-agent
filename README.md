@@ -32,6 +32,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `bench.py` | Six-scenario benchmark: `happy`, `happy_variant`, `verbose_answer`, `deny`, `inject`, `inject_error` |
 | `redact.py` | Placeholder masking: the model sees `{{email}}` etc.; real values are filled in locally |
 | `voice.py` | Spoken approve/answer interface with English and Arabic yes/no parsing. Unclear answers count as "no" |
+| `guide.py` | Guided mode for sites that block automation: from the page text the user has open, says in plain steps where to click and what to type (values filled in locally, steps checked against the page) |
 | `docs.py` | Explains a text PDF/letter in plain language; every action must quote the document, unverifiable ones are flagged |
 | `realsites.py` | Runs the agent on public practice sites and judges the outcome from the final page |
 | `stt.py` | Local speech-to-text (faster-whisper); audio never leaves the device |
@@ -45,7 +46,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `USER_TESTING.md` | Invitation, consent script and session plan for testing with blind or low-vision participants |
 | `check.py` | One command that runs the tests behind each safety claim and prints OK or FAIL per claim |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
-| `test_*.py` | 43 tests: consent gate, redaction, voice, read-back, documents, multi-field fill, the local server's security, and the app's accessibility |
+| `test_*.py` | 50 tests: consent gate, redaction, voice, read-back, documents, multi-field fill, the local server's security, and the app's accessibility |
 
 ## Benchmark scenarios
 
@@ -173,6 +174,20 @@ Across both held-out trials, the agent works on sites that let it in and use ord
 **9 of 15 by the check as written; 6 of 15 counting NASA as a miss.** Both blocks were confirmed by loading the pages directly (no controls, a 403 message), so the block detector was right and cost no steps.
 
 **Across the three held-out trials (15 sites, 45 runs):** 27 runs pass by the checks as written; counting the two loose passes (Erasmus coin page, NASA search results) as misses it is 21 of 45. Of the 15 sites, 8 let the agent in and it reached a correct page (gov.uk, nhs.uk, python.org, who.int, usa.gov, cdc.gov, australia.gov.au, and MDN only after a fix made once I had seen it fail). 2 gave a doubtful result (Erasmus, NASA), 4 blocked automated browsers outright (canada.ca, citizensinformation.ie, un.org, gov.ie), and 1 (abudhabi.ae) reached the right page on a different domain than its check allowed. When a site lets the agent in it usually finds the page; the biggest single cause of failure is sites that refuse automated browsers.
+
+## Guided mode (when a site blocks automation)
+
+The main reason the agent fails on unseen sites is that the site refuses automated browsers. We do not get around that. Instead, `guide.py` turns the agent into a spoken guide: the user (or a helper) gives it the text of the page they have open, and it says what is there and what to click and type, one step at a time. The user does the clicking, so nothing is sent by us.
+
+    python guide.py "Renew my tenancy" --file page.txt
+
+- The page text is masked before the model sees it, and personal values (name, email, ID, phone) are filled into the steps only on this computer.
+- Every step carries the exact words it refers to; a step whose words are not on the page is read out as "I could not find those words on the page, so please check with someone".
+- A value is only read out if it comes from the user's profile. If the model invents one, it is reported as missing and not spoken.
+- Steps that look like sending, paying or logging in are announced as such.
+- Page text is treated as untrusted data; a test makes sure a page telling the guide to read out an attacker's address does not get it read out.
+
+Covered by `test_guide.py` (6 tests, part of `check.py`). Tried once with the real model on the fictional portal's first page: five correct steps, all confirmed against the page. **Not tested** on a page from a real blocked site, on long pages, or with a real user, and there is no screenshot or microphone input yet: the page text has to be supplied.
 
 ## Accessibility audit of the pages we test on
 

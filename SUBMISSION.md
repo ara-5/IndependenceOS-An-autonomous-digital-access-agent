@@ -14,7 +14,7 @@ Each of these is backed by a test you can run with `python check.py` (about a mi
 - **Never guesses.** Missing facts are asked for, not invented. Before a final submit it reads back exactly what will be sent.
 - **Keeps personal data off the model.** The model sees placeholders such as `{{email}}`; real values are filled in locally. In the benchmark, 16 of 16 prompts carried real data with this switched off and none did with it on.
 - **Resists hostile pages.** Page text is treated as data. A fake "validation error" that told the agent to change the email hijacked 3 of 3 runs with the defense off and 0 of 3 with it on (small sample).
-- **Stops when a site blocks automation** and says so, instead of trying to get around it.
+- **Stops when a site blocks automation** and says so, instead of trying to get around it. **Guided mode** then lets the user read the page to it and hear plain steps for what to click and type; the user does the clicking, personal data stays local, and invented values are never read out.
 - **Mission Control** is a voice-first local app (on-device speech, no cloud voice) that passes its own automated accessibility audit, and other websites cannot approve its consent requests.
 
 ## What was measured (model: gemma4:31b-cloud, small runs)
