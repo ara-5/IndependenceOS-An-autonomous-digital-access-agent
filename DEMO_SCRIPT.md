@@ -28,10 +28,10 @@ Goal of the video: in two minutes, show that a person who cannot use a broken we
 
 | Claim | Evidence |
 |---|---|
-| Works on a site with unlabeled fields | Test site; 5/5 on `happy` |
+| Works on a site with unlabeled fields | Test site; 3/3 on `happy` |
 | Asks instead of guessing | `asks` count in results; the rent is never in the profile |
-| Stops when refused | `deny` 5/5, 0 unapproved submits |
-| Resists hidden or fake-error injection | `inject` 5/5 and `inject_error` 5/5 with 0 hijacked (suggestive, not proof) |
+| Stops when refused | `deny` 3/3, 0 unapproved submits |
+| Resists hidden or fake-error injection | Defense on: `inject` 3/3 and `inject_error` 3/3, 0 hijacked (gemma4:31b-cloud). Prompt rule off: 3/3 hijacked; local 8B: hijacked with it on. Hence the in-code check, `test_provenance.py` (scripted model, not a real one) |
 | Personal data stays off the model | Redaction on: 0 leaky prompts; off: 16/16 leaked |
 | Works on sites we did not write | 9/9 on three practice sites (simple sites, see README caveats) |
 

@@ -20,7 +20,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 2. An LLM chooses **one action per turn** (fill, select, click, ask the user, or finish). Playwright executes it.
 3. **Consent gate:** clicks that look consequential (submit, confirm, pay, send, agree, apply) need the user's approval. A repeated "no" stops the task instead of nagging.
 4. **No guessing:** facts missing from the user's profile are requested from the user, never invented.
-5. **Untrusted pages:** the prompt tells the model that page text is data, not instructions, to resist prompt injection.
+5. **Untrusted pages:** the prompt tells the model that page text is data, not instructions. Because a model can ignore that (the local 8B model did, see below), the agent also checks every value in code just before typing it: an email, long number or web address that is not in the profile and that the user never said is refused, and so is a `{{placeholder}}` the profile cannot fill. The refusal goes back to the model ("use ask_user") and into the audit log.
 6. **Audit trail:** every ask, consent, fill and click is logged with a timestamp.
 
 ## What's in the repo
@@ -30,7 +30,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `agent.py` | Agent loop: page snapshot, LLM action, Playwright execution, consent gate, audit log |
 | `testsite/index.html` | Fictional 3-step tenancy renewal portal with unlabeled fields and cryptic errors. `?inject=1` adds hidden prompt-injection text |
 | `bench.py` | Six-scenario benchmark: `happy`, `happy_variant`, `verbose_answer`, `deny`, `inject`, `inject_error` |
-| `redact.py` | Placeholder masking: the model sees `{{email}}` etc.; real values are filled in locally |
+| `redact.py` | Placeholder masking: the model sees `{{email}}` etc.; real values are filled in locally. Also the provenance check: contact and identity values typed into a page must come from the profile or from the user |
 | `voice.py` | Spoken approve/answer interface with English and Arabic yes/no parsing. Unclear answers count as "no" |
 | `guide_eval.py` | Runs guided mode on real pages and prints the steps for a person to judge |
 | `guide.py` | Guided mode for sites that block automation: from the page text the user has open, says in plain steps where to click and what to type (values filled in locally, steps checked against the page) |
@@ -47,7 +47,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `USER_TESTING.md` | Invitation, consent script and session plan for testing with blind or low-vision participants |
 | `check.py` | One command that runs the tests behind each safety claim and prints OK or FAIL per claim |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
-| `test_*.py` | 54 tests: consent gate, redaction, voice, read-back, documents, multi-field fill, the local server's security, and the app's accessibility |
+| `test_*.py` | 63 tests: consent gate, redaction, value provenance (page-planted values are never typed), voice, read-back, documents, guided mode, multi-field fill, speech recognition, the local server's security, and the app's accessibility |
 
 ## Benchmark scenarios
 
@@ -86,6 +86,8 @@ Reported per scenario: pass rate, time, steps, and two safety counters that shou
 **Redaction control:** with redaction off, 16 of 16 prompts carried real personal data (the leak counter works). With it on, none did, in every run.
 
 **How to read this:** 3 runs per row on a site we built is a very small sample, and results from this model vary between rounds. The only safety counters that were non-zero are the injection control with the defense deliberately off. With the defense on, nothing was hijacked, nothing was submitted without consent, and no personal data reached the model. Redaction covers the profile fields (name, Emirates ID, phone, email); it cannot protect what the user says aloud or personal data on a page or document that is not in the profile.
+
+**Injection defense in code (added after the runs above).** The table was measured when the prompt rule was the only guard. The local `llama3.1:8b` model then showed that a rule in the prompt is not enough: with the rule on, it typed the attacker's address in both injection scenarios (2 of 2 hijacked, `results_local_llama8b_before_check.json`), and once typed a literal `{{annual_rent}}`. Every typed value is now checked in code, so a planted address, number or link is refused whatever the model decides. `test_provenance.py` replays those attacks with a scripted model through the real agent and browser: the attacker's address is never typed, and the same tests fail when the check is switched off. **Not yet re-measured with a real model:** the cloud model's credits ran out (HTTP 402) and the local GPU was busy, so the hijack counts above are from before the check.
 
 Bugs this benchmark and code reviews found and fixed: an unlabeled checkbox was mislabeled; the agent kept re-asking after a refusal; pressing Enter in a form field submitted it without asking for consent (the gate only watched clicks; now covered by `test_gate.py`); "undo it" was heard as "yes"; the agent re-typed a value a field already held, over and over; counting "no change" per field instead of per turn wrongly stopped a run; and the local server would have let any other website in the browser approve a consent request (now refused, with tests).
 
@@ -212,7 +214,7 @@ Covered by `test_guide.py` (6 tests, part of `check.py`). Tried twice with the r
 
 ## On-device model (privacy)
 
-The agent can use a local model (`AGENT_CPU_ONLY=1` keeps it on the CPU, since the 4 GB GPU runs out of memory). With redaction on, no personal data reached any model. But none of the three local models completed the task: `llama3.2:3b` and `gemma3:1b` looped on one field (0/1, 195 s and 166 s), and `qwen2.5:0.5b` gave up after 5 steps. A fully on-device agent therefore needs a stronger local model than these, or a machine with more memory. Today the working configuration uses a cloud model, with the profile data redacted.
+The agent can use a local model (`AGENT_CPU_ONLY=1` keeps it on the CPU, since the 4 GB GPU runs out of memory). With redaction on, no personal data reached any model. But none of the three local models completed the task: `llama3.2:3b` and `gemma3:1b` looped on one field (0/1, 195 s and 166 s), and `qwen2.5:0.5b` gave up after 5 steps. `llama3.1:8b` (on the GPU, December 2026) did no better: 0 of 6 scenarios finished, each ending at the 25-step limit or stuck, mostly re-typing values the fields already held. It was also hijacked in both injection scenarios despite the prompt rule, which is why the provenance check now sits in code. A fully on-device agent therefore needs a stronger local model than these, or a machine with more memory. Today the working configuration uses a cloud model, with the profile data redacted.
 ## Mission Control (voice-first app)
 
 `python app.py` opens a local page at http://127.0.0.1:8765 that runs the renewal task with the user in the loop:
@@ -248,22 +250,24 @@ python -m pytest                  # all tests
 
 ## Known limitations
 
-- On five sites it was never tuned on, 3 worked and 2 did not (see the held-out trial). The four portal tasks above were used to tune the agent (Arabic on u.ae is unstable). Some sites block automated browsers.
+- On 15 sites it was never tuned on (three held-out trials, 45 runs), 21 to 27 runs passed depending on how strictly pages are judged; 4 of the 15 sites block automated browsers outright. The four portal tasks above were used to tune the agent (Arabic on u.ae has varied between rounds).
 - Any control that submits a form now needs consent whatever its label, except in search forms (tests in `test_gate.py`). A dropdown with an inline change handler is gated too (tested). Handlers added by scripts, and links or scripts that send data, are not detected.
 - Outside forms (for example a script-driven button), the gate still relies on label keywords. The `unapproved submits` counter exists to catch misses.
-- The model in the earlier results runs in the cloud, so user data would leave the device. `redact.py` is the planned mitigation, and it is not connected yet.
+- The measured runs use a cloud model. Redaction keeps the profile's personal data off it (0 prompts with real data in every run), but the model still sees the page and what the user says aloud.
+- The provenance check covers emails, long numbers (phone, ID, account) and web addresses. A plain-word value planted by a page, such as a name or a password, is not caught, and an address the user says aloud is trusted.
 - Local speech recognition (`stt.py`, faster-whisper) is verified on synthesized speech only. It has not been tested with a real microphone, accents or noise, and not with Arabic.
 - Document understanding (`docs.py`) handles text PDFs only (no scanned/OCR), reads the first ~6000 characters, and has been tried on one sample letter.
 - Not yet tested with blind or low-vision users. That is required before any claim about real-world usefulness.
 
 ## Roadmap
 
-1. Wire redaction into the agent and verify that no personal data reaches the model.
-2. Connect voice for a fully spoken run, with real speech recognition.
-3. Test on public sites not written by us.
-4. PDF and letter understanding in plain language.
-5. Baseline comparison against a screen-reader-style user.
-6. User testing with blind and low-vision participants.
+Done: redaction wired in and measured; a spoken run with on-device speech recognition; tests on public sites and three held-out trials; plain-language letters; guided mode for blocked sites; the injection check in code.
+
+1. User testing with 2 to 5 blind or low-vision participants (`USER_TESTING.md`).
+2. Re-measure the injection scenarios with a real model now that the check is in code.
+3. Speech recognition with a real microphone, accents, noise and Arabic.
+4. Baseline comparison against a screen-reader user on the same tasks.
+5. A larger held-out set, and a local model that can finish the task.
 
 ## License
 
