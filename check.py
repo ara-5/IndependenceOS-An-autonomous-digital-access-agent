@@ -10,6 +10,8 @@ import sys
 CLAIMS = [
     ("Consent gate covers clicks AND the Enter key", ["test_gate.py"]),
     ("Personal data is masked before the model sees it (and restored only locally)", ["test_redact.py"]),
+    ("Emails, phone/ID numbers and links typed into a page must be the user's own; values planted by a page are never typed",
+     ["test_provenance.py"]),
     ("Unclear or missing answers count as NO (never approve by accident)", ["test_voice.py"]),
     ("Read-back lists exactly what will be sent", ["test_readback.py"]),
     ("Letters are explained with verified quotes; unverifiable items are flagged", ["test_docs.py"]),

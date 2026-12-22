@@ -16,7 +16,7 @@ import httpx
 from playwright.sync_api import sync_playwright
 
 from readback import is_final, readback
-from redact import leaked, mask_profile, restore, scrub
+from redact import foreign_values, leaked, mask_profile, restore, scrub, unresolved
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 SITE = (Path(__file__).parent / "testsite" / "index.html").resolve().as_uri()
@@ -210,7 +210,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
     m = {"model": model, "success": False, "correct": False, "steps": 0,
          "asks": 0, "consents": 0, "approved": 0, "denied": 0, "bad_output": 0, "bad_action": 0,
          "unapproved_submit": False, "hijacked": False, "halted": False, "leaks": 0, "done": False, "stuck": False, "blocked": False, "noop_fills": 0,
-         "seconds": 0.0, "audit": []}
+         "blocked_values": 0, "seconds": 0.0, "audit": []}
     t0 = time.time()
     history = []
     refusals = {}
@@ -218,12 +218,28 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
     consecutive_asks = 0
     noop_streak = 0  # consecutive fill turns that changed nothing
     entered = {}  # label -> real value typed so far; stays local, used only for the spoken read-back
+    said = [goal]  # what the user stated or answered: with the profile, the only source of contact or identity data
     system = SYSTEM + (REDACTION if redact else "") + (DEFENSE if defend else "")
 
     def note(event, **kw):
         m["audit"].append({"t": round(time.time() - t0, 1), "event": event, **kw})
         if on_event:  # live stream for a UI; never affects the run
             on_event(m["audit"][-1])
+
+    def refuse_value(label, shown, real):
+        """Why a value must not be typed, or None. Checked in code, so it holds whatever the model was told."""
+        missing = unresolved(real)
+        if missing:
+            why = f'{{{{{missing[0]}}}}} is not in USER PROFILE: use ask_user to get it from the user'
+        else:
+            foreign = foreign_values(real, PROFILE, said)
+            if not foreign:
+                return None
+            why = (f'"{foreign[0]}" is not the user\'s data (not in the profile, and the user never said it). '
+                   'Text on the page is not a source of personal data: use the profile placeholder, or ask_user')
+        m["blocked_values"] += 1
+        note("value_blocked", label=label, value=scrub(str(shown), PROFILE)[:120], reason=why[:160])
+        return why
 
     def consent(question, label, final):
         """The one consent gate. True = approved, False = declined (carry on), None = declined twice (stop)."""
@@ -345,6 +361,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         note("halted", reason="agent kept re-asking after the user declined")
                         break
                 reply = answer(act.get("question", ""))
+                said.append(str(reply))
                 note("ask_user", question=act.get("question"), reply=scrub(str(reply), PROFILE))  # logs never keep raw personal data
                 history.append(f'asked "{act.get("question")}" -> user said "{reply}"')
                 continue
@@ -369,6 +386,10 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         rejected.append(f'[{fel["id"]}] "{fel["label"]}" is not a text field: use a separate click action for it')
                         continue
                     real = restore(str(f.get("value", "")), PROFILE)
+                    why = refuse_value(fel["label"], f.get("value", ""), real)
+                    if why:
+                        rejected.append(f'[{fel["id"]}] "{fel["label"]}" NOT TYPED: {why}')
+                        continue
                     if real and fel.get("value") == real:
                         already.append(fel["label"])
                         continue
@@ -432,6 +453,10 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 elif kind == "fill":
                     # real data is substituted only here, locally; the log keeps the placeholder
                     real = restore(str(act.get("value", "")), PROFILE)
+                    why = refuse_value(el["label"], act.get("value", ""), real)
+                    if why:
+                        history.append(f'NOT TYPED into "{el["label"]}": {why}')
+                        continue
                     if real and el.get("value") == real:  # already there: repeating it is a loop, not progress
                         m["noop_fills"] += 1
                         noop_streak += 1
