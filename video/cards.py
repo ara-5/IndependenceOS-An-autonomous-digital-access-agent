@@ -46,7 +46,7 @@ CARDS = {
 <tr><td style="width:50%">No tests with blind or low-vision people</td><td class="gold">Sessions with 2 to 5 participants</td></tr>
 <tr><td>Measured runs use a cloud model</td><td class="gold">A local model that can finish the task</td></tr>
 <tr><td>Speech tested on synthetic voices only</td><td class="gold">Real microphones, accents, Arabic</td></tr>
-<tr><td>In-code check not re-run on a real model</td><td class="gold">Re-run the attack benchmark</td></tr>
+<tr><td>In-code check measured on a local model only</td><td class="gold">Re-run it on the cloud model</td></tr>
 </table><div class="gold" style="font-size:38px;margin-top:60px">Open source: github.com/ara-5/IndependenceOS-An-autonomous-digital-access-agent</div></main>"""),
 }
 
