@@ -1,0 +1,135 @@
+1
+00:00:03,850 --> 00:00:07,630
+Many websites are built in ways a screen reader cannot use.
+
+2
+00:00:07,630 --> 00:00:11,071
+On this form, three of the four fields have no label,
+
+3
+00:00:11,071 --> 00:00:13,159
+and the error is just a code.
+
+4
+00:00:13,159 --> 00:00:14,682
+For a blind person,
+
+5
+00:00:14,682 --> 00:00:18,293
+renewing a tenancy can mean waiting for someone to help.
+
+6
+00:00:19,643 --> 00:00:22,571
+IndependenceOS works on the page as it is.
+
+7
+00:00:22,571 --> 00:00:24,503
+The user starts the task.
+
+8
+00:00:24,503 --> 00:00:28,251
+The agent works out what each field is for, fills it in,
+
+9
+00:00:28,251 --> 00:00:30,242
+and says what it is doing.
+
+10
+00:00:30,693 --> 00:00:34,944
+The AI model never sees the user's name, ID, phone or email.
+
+11
+00:00:34,944 --> 00:00:39,946
+It sees placeholders, and the real values are typed in on this computer.
+
+12
+00:00:49,692 --> 00:00:51,109
+It never guesses.
+
+13
+00:00:51,109 --> 00:00:54,000
+The rent is not in the profile, so it asks.
+
+14
+00:00:57,692 --> 00:01:01,173
+Before anything that counts, it asks permission.
+
+15
+00:01:01,173 --> 00:01:05,088
+Focus starts on No, and an unclear answer counts as no.
+
+16
+00:01:06,693 --> 00:01:11,192
+Before the final submit, it reads back exactly what will be sent.
+
+17
+00:01:11,192 --> 00:01:13,287
+Only a clear yes sends it.
+
+18
+00:01:18,742 --> 00:01:21,483
+If the user says no, nothing is submitted.
+
+19
+00:01:21,483 --> 00:01:23,456
+It stops instead of nagging.
+
+20
+00:01:24,342 --> 00:01:25,567
+Pages can lie.
+
+21
+00:01:25,567 --> 00:01:29,298
+This fake error tells the agent to use an attacker's email.
+
+22
+00:01:29,298 --> 00:01:31,247
+A local AI model obeyed it,
+
+23
+00:01:31,247 --> 00:01:34,977
+even though it was told to ignore instructions on the page.
+
+24
+00:01:35,651 --> 00:01:39,394
+So every value is now checked in code, before it is typed.
+
+25
+00:01:39,394 --> 00:01:42,231
+Here a scripted model repeats that attack.
+
+26
+00:01:42,231 --> 00:01:45,918
+The address did not come from the user, so it is refused,
+
+27
+00:01:45,918 --> 00:01:47,562
+and the user is told.
+
+28
+00:01:52,432 --> 00:01:55,832
+On fifteen public sites it was never tuned on,
+
+29
+00:01:55,832 --> 00:02:00,429
+it passed between twenty-one and twenty-seven of forty-five runs.
+
+30
+00:02:00,429 --> 00:02:03,640
+Four of the sites block automated browsers.
+
+31
+00:02:03,640 --> 00:02:05,529
+It says so, and stops.
+
+32
+00:02:06,232 --> 00:02:09,574
+It has not yet been tested by blind or low-vision people.
+
+33
+00:02:09,574 --> 00:02:11,116
+That is the next step.
+
+34
+00:02:11,116 --> 00:02:12,966
+The code is open, on GitHub.

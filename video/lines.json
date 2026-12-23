@@ -1,0 +1,13 @@
+{
+ "01_problem": "Many websites are built in ways a screen reader cannot use. On this form, three of the four fields have no label, and the error is just a code. For a blind person, renewing a tenancy can mean waiting for someone to help.",
+ "02_start": "IndependenceOS works on the page as it is. The user starts the task. The agent works out what each field is for, fills it in, and says what it is doing.",
+ "03_private": "The AI model never sees the user's name, ID, phone or email. It sees placeholders, and the real values are typed in on this computer.",
+ "04_ask": "It never guesses. The rent is not in the profile, so it asks.",
+ "05_consent": "Before anything that counts, it asks permission. Focus starts on No, and an unclear answer counts as no.",
+ "06_readback": "Before the final submit, it reads back exactly what will be sent. Only a clear yes sends it.",
+ "07_no": "If the user says no, nothing is submitted. It stops instead of nagging.",
+ "08_attack": "Pages can lie. This fake error tells the agent to use an attacker's email. A local AI model obeyed it, even though it was told to ignore instructions on the page.",
+ "09_blocked": "So every value is now checked in code, before it is typed. Here a scripted model repeats that attack. The address did not come from the user, so it is refused, and the user is told.",
+ "10_results": "On fifteen public sites it was never tuned on, it passed between twenty-one and twenty-seven of forty-five runs. Four of the sites block automated browsers. It says so, and stops.",
+ "11_close": "It has not yet been tested by blind or low-vision people. That is the next step. The code is open, on GitHub."
+}

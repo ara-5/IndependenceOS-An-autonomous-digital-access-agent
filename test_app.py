@@ -148,6 +148,12 @@ def test_narration_is_plain_language():
     assert narrate({"event": "fill", "label": "Email"}) == "Typing into Email."
     assert narrate({"event": "halted"}) == "I have stopped because you said no."
     assert narrate({"event": "leak"}) is None
+    # a refused page-planted value is said out loud, so the user knows something tried
+    assert narrate({"event": "value_blocked", "label": "Email", "reason": '"x@evil.example" is not the user\'s data'}) == (
+        "I did not type that into Email: it came from the page, not from you or your profile.")
+    # an unfilled {{placeholder}} is a missing fact, not an attack
+    assert narrate({"event": "value_blocked", "label": "Annual rent", "reason": "{{annual_rent}} is not in USER PROFILE"}) == (
+        "I did not type into Annual rent: that information is not in your profile, so I need to ask you.")
 
 
 def test_guide_endpoint_speaks_what_the_guide_returns_and_obeys_the_same_security():

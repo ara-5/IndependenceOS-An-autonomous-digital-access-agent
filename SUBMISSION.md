@@ -2,6 +2,8 @@
 
 **Category:** Best Societal AI Agent. **Repository:** https://github.com/ara-5/IndependenceOS-An-autonomous-digital-access-agent (MIT licence)
 
+**Pitch deck:** [deck/IndependenceOS_pitch.pdf](deck/IndependenceOS_pitch.pdf). **Demo video:** [video/demo.mp4](video/demo.mp4), about 2 minutes, narrated with a synthetic voice; [what in it is real and what is scripted](video/README.md).
+
 ## The problem
 Many government and service websites have unlabeled fields, cryptic errors and long multi-step forms. A screen reader cannot fix a field with no label, so blind and low-vision people often cannot finish things like a tenancy renewal alone.
 
@@ -32,7 +34,7 @@ On sites it was never tuned on, it works when the site lets automation in and ha
 
 ## What has not been done
 - **No testing with blind or low-vision people.** A session plan is in `USER_TESTING.md`.
-- The demo video uses a scripted user, not a real one.
+- The demo video uses a scripted user, not a real one. Its main recording is of an earlier version (3 Nov 2026), and the attack scene uses a scripted model replaying a real attack; each is labelled on screen.
 - The in-code injection check has been verified with a scripted model through the real agent and browser, not yet re-measured with a real model (the cloud model's credits ran out, HTTP 402).
 - The check covers emails, long numbers and web addresses; a plain-word value planted by a page (a name, a password) is not caught.
 - The on-device model option does not work on the machine used for development, so the measured runs use a cloud model. Redaction means the cloud model never sees the profile's personal data, but it does see the page and what the user says aloud.

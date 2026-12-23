@@ -1,5 +1,7 @@
 # IndependenceOS: 2-minute demo script
 
+> **A narrated cut of this demo already exists:** [video/demo.mp4](video/demo.mp4), built from real recordings with labelled edits (see [video/README.md](video/README.md)). Use this script to record a fresh take with your own voice and a real microphone.
+
 Goal of the video: in two minutes, show that a person who cannot use a broken website can still finish a task, stays in control, and is protected. Every claim below is backed by something in this repo. Do not add claims that are not.
 
 ## Before you record

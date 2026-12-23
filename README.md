@@ -6,7 +6,7 @@ Built for the Dubai Chamber of Digital Economy AI Agents Championship (Best Soci
 
 > **Status: working prototype, not yet tested with real users.** Safety behaviour (consent, redaction, injection defense) is covered by tests and benchmarks. Reliability on sites it was never tuned on is about 40 to 60% depending on how strictly pages are judged (three held-out trials, 45 runs; see below), mostly because many sites block automated browsers, and the agent has not been tried by blind or low-vision people yet. All numbers come from small runs.
 
-**See it:** [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user).
+**See it:** the [narrated demo video](video/demo.mp4) (about 2 minutes; [what in it is real](video/README.md)), the [pitch deck](deck/IndependenceOS_pitch.pdf), and [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user). For judges: [submission summary](SUBMISSION.md).
 
 ## The problem
 
@@ -44,6 +44,9 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `audit.py` | Automated accessibility audit (axe-core) of the pages we test on |
 | `app.py` + `ui/index.html` | Mission Control: voice-first local app with live narration and consent cards |
 | `record_demo.py` | Records the real Mission Control page and agent into `docs/` (video and screenshots) |
+| `video/` | The narrated demo video and the scripts that build it (`record.py`, `cards.py`, `narrate.py`, `edit.py`) |
+| `deck/` | Pitch deck (`IndependenceOS_pitch.pptx` and `.pdf`) and the script that builds it |
+| `COMPETITORS.md` | What else exists for inaccessible websites, each fact marked by how it was checked |
 | `USER_TESTING.md` | Invitation, consent script and session plan for testing with blind or low-vision participants |
 | `check.py` | One command that runs the tests behind each safety claim and prints OK or FAIL per claim |
 | `report.py` | Builds an accessible `report.html` from benchmark results |

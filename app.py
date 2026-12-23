@@ -29,6 +29,9 @@ def narrate(ev):
         "blocked": "This website is refusing automated browsers. I will not try to get around that.",
         "stuck": "I am stuck, so I have stopped instead of guessing.",
         "action_failed": "That did not work. Trying another way.",
+        "value_blocked": (f"I did not type into {label}: that information is not in your profile, so I need to ask you."
+                          if ev.get("reason", "").startswith("{{") else
+                          f"I did not type that into {label}: it came from the page, not from you or your profile."),
     }.get(e)
 
 
