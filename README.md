@@ -6,7 +6,7 @@ Built for the Dubai Chamber of Digital Economy AI Agents Championship (Best Soci
 
 > **Status: working prototype, not yet tested with real users.** Safety behaviour (consent, redaction, injection defense) is covered by tests and benchmarks. Reliability on sites it was never tuned on is about 40 to 60% depending on how strictly pages are judged (three held-out trials, 45 runs; see below), mostly because many sites block automated browsers, and the agent has not been tried by blind or low-vision people yet. All numbers come from small runs.
 
-**See it:** the [narrated demo video](video/demo.mp4) (about 2 minutes; [what in it is real](video/README.md)), the [pitch deck](deck/IndependenceOS_pitch.pdf), and [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user). For judges: [submission summary](SUBMISSION.md).
+**See it:** the [narrated demo video](video/demo.mp4) (about 2 minutes; [what in it is real](video/README.md)), the [pitch deck](deck/IndependenceOS_pitch.pdf), and [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user). For judges: [submission summary](SUBMISSION.md). For the pitch days: [STAGE.md](STAGE.md) (live-demo checklist; it needs the cloud model).
 
 ## The problem
 
