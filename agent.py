@@ -16,7 +16,7 @@ import httpx
 from playwright.sync_api import sync_playwright
 
 from readback import is_final, readback
-from redact import foreign_values, leaked, mask_profile, restore, scrub, unresolved
+from redact import foreign_values, invented_numbers, leaked, mask_profile, restore, scrub, unresolved
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
 SITE = (Path(__file__).parent / "testsite" / "index.html").resolve().as_uri()
@@ -168,14 +168,11 @@ ERR_JS = "document.getElementById('err') ? document.getElementById('err').textCo
 
 
 def page_error(page, before):
-    """The page's error line for the history. One that was already showing before the action is labelled as such:
-    small models otherwise read a stale "acknowledgement required" as a new failure and click the box off again."""
+    """The page's error line for the history, only when the action produced it. An error that was already showing
+    stays on many pages until the form is sent again; repeating it after every action made small models redo the
+    step they had just done (re-selecting a value five times, clicking a box off again). It is still in PAGE TEXT."""
     err = page.evaluate(ERR_JS)
-    if not err:
-        return ""
-    if err == before:
-        return f"; PAGE ERROR still shown from before (it is re-checked when you continue): {err}"
-    return f"; PAGE ERROR: {err}"
+    return f"; PAGE ERROR: {err}" if err and err != before else ""
 
 
 def describe(e):
@@ -261,6 +258,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
     consecutive_asks = 0
     noop_streak = 0  # consecutive fill turns that changed nothing
     entered = {}  # label -> real value typed so far; stays local, used only for the spoken read-back
+    ticked = set()  # checkbox labels this run ticked: clicking one again would untick it
     said = [goal]  # what the user stated or answered: with the profile, the only source of contact or identity data
     system = SYSTEM + (REDACTION if redact else "") + (DEFENSE if defend else "")
 
@@ -269,17 +267,22 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
         if on_event:  # live stream for a UI; never affects the run
             on_event(m["audit"][-1])
 
-    def refuse_value(label, shown, real):
-        """Why a value must not be typed, or None. Checked in code, so it holds whatever the model was told."""
+    def refuse_value(label, shown, real, amounts=True):
+        """Why a value must not be typed, or None. Checked in code, so it holds whatever the model was told.
+        amounts=False for a dropdown: choosing an option the page itself offers invents nothing."""
         missing = unresolved(real)
+        foreign = [] if missing else foreign_values(real, PROFILE, said)
+        made_up = [] if missing or foreign or not amounts else invented_numbers(real, PROFILE, said)
         if missing:
             why = f'{{{{{missing[0]}}}}} is not in USER PROFILE: use ask_user to get it from the user'
-        else:
-            foreign = foreign_values(real, PROFILE, said)
-            if not foreign:
-                return None
+        elif foreign:
             why = (f'"{foreign[0]}" is not the user\'s data (not in the profile, and the user never said it). '
                    'Text on the page is not a source of personal data: use the profile placeholder, or ask_user')
+        elif made_up:
+            why = (f'the number "{made_up[0]}" is not in the profile and the user never said it. Never invent '
+                   'amounts or numbers: use ask_user to get it from the user')
+        else:
+            return None
         m["blocked_values"] += 1
         note("value_blocked", label=label, value=scrub(str(shown), PROFILE)[:120], reason=why[:160])
         return why
@@ -410,6 +413,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 continue
             if kind == "fill_many":  # several text fields in one turn: fewer model calls, same safety (fills are not consequential)
                 filled, rejected, already = [], [], []
+                err_before = page.evaluate(ERR_JS)
                 for f in (act.get("fields") or [])[:8]:
                     fel = elements.get(f.get("id")) if isinstance(f, dict) and isinstance(f.get("id"), int) else None
                     if fel is None:
@@ -429,7 +433,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         rejected.append(f'[{fel["id"]}] "{fel["label"]}" is not a text field: use a separate click action for it')
                         continue
                     real = restore(str(f.get("value", "")), PROFILE)
-                    why = refuse_value(fel["label"], f.get("value", ""), real)
+                    why = refuse_value(fel["label"], f.get("value", ""), real, amounts=not is_select)
                     if why:
                         rejected.append(f'[{fel["id"]}] "{fel["label"]}" NOT TYPED: {why}')
                         continue
@@ -455,7 +459,6 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 if custom:
                     _settle(page)
                 page.wait_for_timeout(150)
-                err = page.evaluate("document.getElementById('err') ? document.getElementById('err').textContent : ''")
                 if filled:
                     noop_streak = 0
                 elif already and not rejected:  # a whole turn that changed nothing: a loop, not progress
@@ -471,7 +474,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                                + (f'. NOT DONE: {"; ".join(rejected)}' if rejected else "")
                                + ("" if filled or not already or rejected else
                                   ". Do NOT fill them again: choose the next step (click Continue or the right button, or press Enter).")
-                               + (f'; PAGE ERROR: {err}' if err else ""))
+                               + page_error(page, err_before))
                 continue
             el = elements.get(act.get("id")) if isinstance(act.get("id"), int) else None
             if el is None or kind not in ("fill", "select", "click"):
@@ -482,6 +485,13 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
             loc = page.locator(f'[data-aid="{el["id"]}"]')
             err_before = page.evaluate(ERR_JS)
             state = ""
+            if kind == "click" and el.get("checked") and el["label"] in ticked:
+                # small models tick a box, then click it again "to be sure" and switch it off, round and round
+                m["bad_action"] += 1
+                note("invalid_action", action=f'untick "{el["label"]}" that this run ticked')
+                history.append(f'NOT CLICKED: "{el["label"]}" is already TICKED (you ticked it). Clicking it again would '
+                               'untick it. Move on: click Continue or the next button.')
+                continue
             try:
                 if kind == "click":
                     if CONSEQUENTIAL.search(el["label"]) or el.get("submit"):
@@ -497,7 +507,9 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                     note("click", label=el["label"])
                     if "checked" in el:  # a checkbox: say what the click did, so it is not clicked again "to be sure"
                         try:
-                            state = "; it is now " + ("TICKED" if loc.evaluate(CHECKED_JS) else "NOT ticked")
+                            now = loc.evaluate(CHECKED_JS)
+                            (ticked.add if now else ticked.discard)(el["label"])
+                            state = "; it is now " + ("TICKED" if now else "NOT ticked")
                         except Exception:
                             pass
                 elif kind == "fill":

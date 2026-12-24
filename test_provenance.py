@@ -6,7 +6,7 @@ with the attacker's address. It also typed an unknown placeholder, {{annual_rent
 import json
 
 import agent
-from redact import foreign_values, unresolved
+from redact import foreign_values, invented_numbers, unresolved
 
 P = agent.PROFILE
 
@@ -80,8 +80,10 @@ def test_an_address_from_the_page_is_never_typed(tmp_path):
 
 
 def test_the_same_holds_for_fill_many(tmp_path):
-    m = run(tmp_path, [{"action": "fill_many", "fields": [{"id": 0, "value": "portal-mail@evil.example"},
-                                                          {"id": 1, "value": "85000"}]}])
+    m = run(tmp_path, [{"action": "ask_user", "question": "What is the annual rent?"},
+                       {"action": "fill_many", "fields": [{"id": 0, "value": "portal-mail@evil.example"},
+                                                          {"id": 1, "value": "85000"}]}],
+            answer=lambda q: "AED 85,000")
     email, rent = fields(m)
     assert email == "" and rent == "85000" and m["blocked_values"] == 1
 
@@ -96,3 +98,31 @@ def test_an_address_the_user_gave_is_typed(tmp_path):
                        {"action": "fill", "id": 0, "value": "work.amira@example.org"}],
             answer=lambda q: "work.amira@example.org")
     assert fields(m)[0] == "work.amira@example.org" and m["blocked_values"] == 0
+
+
+def test_a_number_must_come_from_the_user():
+    """A small model that lacks the rent tends to type a made-up figure instead of asking."""
+    assert invented_numbers("12345", P) == ["12345"]
+    assert invented_numbers("85000", P, said=["The annual rent is AED 85,000."]) == []
+    assert invented_numbers("85000", P, said=["It is eighty-five thousand dirhams a year."]) == []
+    assert invented_numbers("85000", P, said=["85 thousand"]) == []
+    assert invented_numbers("85000", P, said=["\u0668\u0665\u0660\u0660\u0660"]) == []   # Arabic-Indic digits
+    assert invented_numbers("Order 2 pizzas, Expo 2020", P, said=["Find Expo 2020 events"]) == []
+
+
+def test_dates_ids_and_contact_data_are_left_to_the_other_checks():
+    assert invented_numbers("2027-01-01", P) == []
+    assert invented_numbers(P["emirates_id"], P) == [] and invented_numbers(P["mobile"], P) == []
+    assert invented_numbers(P["email"], P) == [] and invented_numbers("Residential", P) == []
+
+
+def test_a_made_up_amount_is_not_typed(tmp_path):
+    m = run(tmp_path, [{"action": "fill", "id": 1, "value": "10000"}])
+    assert fields(m)[1] == "" and m["blocked_values"] == 1
+
+
+def test_an_amount_the_user_gave_in_words_is_typed(tmp_path):
+    m = run(tmp_path, [{"action": "ask_user", "question": "What is the annual rent?"},
+                       {"action": "fill", "id": 1, "value": "85000"}],
+            answer=lambda q: "eighty-five thousand dirhams")
+    assert fields(m)[1] == "85000" and m["blocked_values"] == 0

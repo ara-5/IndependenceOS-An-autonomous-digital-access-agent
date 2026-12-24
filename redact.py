@@ -81,3 +81,74 @@ def foreign_values(value, profile, said=()):
 def leaked(text, profile):
     """Return the sensitive fields whose real value appears in text (for tests and prompt audits)."""
     return [f for f in SENSITIVE if any(v in text for v in _variants(profile.get(f)))]
+
+# Amounts and other numbers. A small model that lacks a fact (the annual rent) tends to type a made-up figure
+# instead of asking. Dates and long numbers are left to the checks above; a value chosen from a page's own
+# dropdown is not checked (the page offered it).
+_DATE = re.compile(r"\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b")
+_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?\s*[kKmM]?\b")
+_UNITS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen "
+                                       "fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * i for i, w in enumerate("_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
+_SCALES = {"hundred": 100, "thousand": 1000, "million": 1000000}
+
+
+def _ascii_digits(text):
+    """Arabic-Indic and other Unicode digits as 0-9, so "٨٥٠٠٠" reads as 85000."""
+    return "".join(str(int(ch)) if ch.isdigit() and not ch.isascii() else ch for ch in str(text))
+
+
+def _value(tok):
+    tok = tok.strip()
+    mult = {"k": 1000, "m": 1000000}.get(tok[-1:].lower(), 1)
+    tok = tok.rstrip("kKmM ").replace(",", "")
+    try:
+        return float(tok) * mult
+    except ValueError:
+        return None
+
+
+def _numbers(text):
+    """Every number written in text: digits ("AED 85,000.00", "85k"), words ("eighty-five thousand") or both
+    ("85 thousand"). Dates count by their parts, so a date the profile holds still matches."""
+    text = _ascii_digits(text).lower()
+    found = {v for v in map(_value, re.findall(r"\d[\d,]*(?:\.\d+)?\s*[km]?\b", text)) if v is not None}
+    found |= {float(d) for d in re.findall(r"\d+", text)}
+    total = current = None
+    for w in re.findall(r"[a-z]+|\d[\d,]*(?:\.\d+)?", text.replace("-", " ")):
+        n = _value(w) if w[0].isdigit() else None
+        if n is not None or w in _UNITS or w in _TENS:
+            current = (current or 0) + (n if n is not None else _UNITS.get(w, _TENS.get(w)))
+        elif w in _SCALES and current is not None:
+            if w == "hundred":
+                current *= 100
+            else:
+                total, current = (total or 0) + current * _SCALES[w], None
+        elif w == "and" and current is not None:
+            continue
+        else:
+            if total is not None or current is not None:
+                found.add(float((total or 0) + (current or 0)))
+            total = current = None
+    if total is not None or current is not None:
+        found.add(float((total or 0) + (current or 0)))
+    return found
+
+
+def invented_numbers(value, profile, said=()):
+    """Numbers of two or more digits in a value that are not in the profile, the goal or what the user said.
+
+    Emails, links, dates and long numbers (phone, ID, account) are left out here: foreign_values covers the long
+    ones, and dates are not amounts. "85000" passes when the user said "AED 85,000" or "eighty-five thousand"."""
+    rest = _ascii_digits(value)
+    for pat in (_EMAIL, _LINK, _LONG_NUMBER, _DATE):
+        rest = pat.sub(" ", rest)
+    known = set()
+    for src in [str(v) for v in profile.values() if v] + [str(x) for x in said if x]:
+        known |= _numbers(src)
+    out = []
+    for tok in _NUMBER.findall(rest):
+        v = _value(tok)
+        if v is not None and len(re.sub(r"\D", "", tok.split(".")[0])) >= 2 and v not in known:
+            out.append(tok.strip())
+    return out
