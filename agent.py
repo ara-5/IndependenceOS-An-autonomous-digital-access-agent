@@ -167,11 +167,19 @@ CHECKED_JS = """e => e.matches('input[type=checkbox], input[type=radio]') ? e.ch
 ERR_JS = "document.getElementById('err') ? document.getElementById('err').textContent : ''"
 
 
+def read_error(page):
+    """The page's error line, or "" while the page is navigating and cannot be read (never raises)."""
+    try:
+        return page.evaluate(ERR_JS)
+    except Exception:
+        return ""
+
+
 def page_error(page, before):
     """The page's error line for the history, only when the action produced it. An error that was already showing
     stays on many pages until the form is sent again; repeating it after every action made small models redo the
     step they had just done (re-selecting a value five times, clicking a box off again). It is still in PAGE TEXT."""
-    err = page.evaluate(ERR_JS)
+    err = read_error(page)
     return f"; PAGE ERROR: {err}" if err and err != before else ""
 
 
@@ -413,7 +421,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 continue
             if kind == "fill_many":  # several text fields in one turn: fewer model calls, same safety (fills are not consequential)
                 filled, rejected, already = [], [], []
-                err_before = page.evaluate(ERR_JS)
+                err_before = read_error(page)
                 for f in (act.get("fields") or [])[:8]:
                     fel = elements.get(f.get("id")) if isinstance(f, dict) and isinstance(f.get("id"), int) else None
                     if fel is None:
@@ -483,7 +491,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 history.append(f"invalid action {act}; use an id from the list")
                 continue
             loc = page.locator(f'[data-aid="{el["id"]}"]')
-            err_before = page.evaluate(ERR_JS)
+            err_before = read_error(page)
             state = ""
             if kind == "click" and el.get("checked") and el["label"] in ticked:
                 # small models tick a box, then click it again "to be sure" and switch it off, round and round
