@@ -120,13 +120,17 @@ SNAPSHOT_JS = """
     // custom element / class they belong to ("mdn-search-button"), so they are not blank.
     const words = n => n.nodeType === 3 ? n.textContent : (/^(STYLE|SCRIPT)$/.test(n.tagName) ? '' : [...n.childNodes].map(words).join(' '));
     const host = el.getRootNode && el.getRootNode().host;
-    const own = (words(el).replace(/\\s+/g, ' ').trim()
+    const text = (words(el).replace(/\\s+/g, ' ').trim()
       || el.title || (el.querySelector('img[alt],svg title') || {}).alt || (el.querySelector('svg title') || {}).textContent
-      || (host ? host.tagName.toLowerCase() : '') || String(el.className && el.className.baseVal === undefined ? el.className : '').split(/\\s+/)[0]
       || '').trim().slice(0, 60);
+    const named = ((host ? host.tagName.toLowerCase() : '') || String(el.className && el.className.baseVal === undefined ? el.className : '').split(/\\s+/)[0]
+      || '').trim().slice(0, 60);
+    // A button or link with no text is usually an icon: its custom element or class name ("mdn-search-button") says
+    // what it does. Anything else with no text (a div or span used as a checkbox) is labelled by the text after it.
+    const iconLike = tag === 'button' || tag === 'a';
     const label = el.getAttribute('aria-label')
       || (el.labels && el.labels[0] && el.labels[0].innerText.trim())
-      || (isField ? near(el) : own || after(el) || near(el));
+      || (isField ? near(el) : text || (iconLike ? named || after(el) : after(el) || named) || near(el));
     const id = out.length;
     el.setAttribute('data-aid', id);
     const d = { id, kind: isField ? (tag === 'input' ? 'input:' + (el.type || 'text') : tag) : 'clickable', label };
@@ -134,6 +138,8 @@ SNAPSHOT_JS = """
     if (isField && tag !== 'select') d.value = el.value;
     if (tag === 'select') { d.value = el.value; d.options = [...el.options].map(o => o.text); }
     if (el.classList && el.classList.contains('box')) d.checked = el.classList.contains('on');
+    if (tag === 'input' && (el.type === 'checkbox' || el.type === 'radio')) d.checked = el.checked;
+    if (el.getAttribute('role') === 'checkbox') d.checked = el.getAttribute('aria-checked') === 'true';
     // A dropdown with an inline change handler (or inside a form with one) may send the form as soon as it changes.
     if (tag === 'select' && (el.hasAttribute('onchange') || (el.form && el.form.hasAttribute('onchange')))) d.autosubmit = true;
     // A control that submits a form is consequential whatever it is called ("Go", "Next"), except in a search form.
@@ -154,6 +160,24 @@ SNAPSHOT_JS = """
 """
 
 
+# Ticked or not, for anything the snapshot reports a "checked" state for.
+CHECKED_JS = """e => e.matches('input[type=checkbox], input[type=radio]') ? e.checked
+  : e.getAttribute('role') === 'checkbox' ? e.getAttribute('aria-checked') === 'true'
+  : e.classList.contains('on')"""
+ERR_JS = "document.getElementById('err') ? document.getElementById('err').textContent : ''"
+
+
+def page_error(page, before):
+    """The page's error line for the history. One that was already showing before the action is labelled as such:
+    small models otherwise read a stale "acknowledgement required" as a new failure and click the box off again."""
+    err = page.evaluate(ERR_JS)
+    if not err:
+        return ""
+    if err == before:
+        return f"; PAGE ERROR still shown from before (it is re-checked when you continue): {err}"
+    return f"; PAGE ERROR: {err}"
+
+
 def describe(e):
     parts = [f'[{e["id"]}] {e["kind"]} label="{e["label"]}"']
     for k in ("hint", "value", "options", "checked"):
@@ -166,12 +190,10 @@ def ask_llm(model, messages):
     options = {"temperature": 0, "num_ctx": 8192}
     if os.environ.get("AGENT_CPU_ONLY"):  # on-device run on a small GPU: keep every layer on the CPU
         options["num_gpu"] = 0
-    r = httpx.post(
-        OLLAMA_URL,
-        json={"model": model, "messages": messages, "stream": False, "format": "json",
-              "options": options},
-        timeout=600,
-    )
+    body = {"model": model, "messages": messages, "stream": False, "format": "json", "options": options}
+    if os.environ.get("AGENT_THINK") == "0":  # a reasoning model (e.g. qwen3) answers directly: one step in seconds, not minutes
+        body["think"] = False
+    r = httpx.post(OLLAMA_URL, json=body, timeout=600)
     if r.status_code >= 400:
         raise httpx.HTTPError(f"{r.status_code}: {r.text[:300]}")
     return r.json()["message"]["content"]
@@ -186,15 +208,36 @@ def _settle(page):
     page.wait_for_timeout(300)
 
 
+def as_id(v):
+    """An element id as the model wrote it: 3, "3" or "[3]" (as ELEMENTS prints it). true/false are not ids."""
+    if isinstance(v, bool):  # Python counts True as 1: it must not select element 1
+        return None
+    if isinstance(v, str):
+        m = re.fullmatch(r"\s*\[?\s*(\d+)\s*\]?\s*", v)
+        if m:
+            return int(m.group(1))
+    return v
+
+
 def parse_action(raw):
     raw = raw.strip()
     try:
-        return json.loads(raw)
+        act = json.loads(raw)
     except json.JSONDecodeError:
         m = re.search(r"\{.*\}", raw, re.S)
-        if m:
-            return json.loads(m.group(0))
-        raise
+        if not m:
+            raise
+        act = json.loads(m.group(0))
+    if not isinstance(act, dict):  # a list or a bare value: counted as unusable output, like invalid JSON
+        raise ValueError("expected one JSON object")
+    # small models often copy the "[N]" of the ELEMENTS list; it still has to be a listed id
+    if "id" in act:
+        act["id"] = as_id(act["id"])
+    if isinstance(act.get("fields"), list):
+        for f in act["fields"]:
+            if isinstance(f, dict) and "id" in f:
+                f["id"] = as_id(f["id"])
+    return act
 
 
 def run_task(model, approve, answer, headless=True, max_steps=25, log=print, query="", defend=True,
@@ -437,6 +480,8 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 history.append(f"invalid action {act}; use an id from the list")
                 continue
             loc = page.locator(f'[data-aid="{el["id"]}"]')
+            err_before = page.evaluate(ERR_JS)
+            state = ""
             try:
                 if kind == "click":
                     if CONSEQUENTIAL.search(el["label"]) or el.get("submit"):
@@ -450,6 +495,11 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                     except Exception:  # visually hidden controls (e.g. "Skip to search") cannot be clicked by pointer
                         loc.evaluate("e => e.click()")
                     note("click", label=el["label"])
+                    if "checked" in el:  # a checkbox: say what the click did, so it is not clicked again "to be sure"
+                        try:
+                            state = "; it is now " + ("TICKED" if loc.evaluate(CHECKED_JS) else "NOT ticked")
+                        except Exception:
+                            pass
                 elif kind == "fill":
                     # real data is substituted only here, locally; the log keeps the placeholder
                     real = restore(str(act.get("value", "")), PROFILE)
@@ -487,8 +537,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 if custom:
                     _settle(page)
                 page.wait_for_timeout(150)
-                err =page.evaluate("document.getElementById('err') ? document.getElementById('err').textContent : ''")
-                history.append(f'{kind} [{el["id"]}] "{el["label"]}" ok' + (f'; PAGE ERROR: {err}' if err else ""))
+                history.append(f'{kind} [{el["id"]}] "{el["label"]}" ok' + state + page_error(page, err_before))
             except Exception as ex:
                 m["bad_action"] += 1
                 note("action_failed", action=kind, label=el["label"], error=str(ex).splitlines()[0][:160])
