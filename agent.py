@@ -136,7 +136,8 @@ SNAPSHOT_JS = """
     const d = { id, kind: isField ? (tag === 'input' ? 'input:' + (el.type || 'text') : tag) : 'clickable', label };
     if (el.placeholder) d.hint = el.placeholder;
     if (isField && tag !== 'select') d.value = el.value;
-    if (tag === 'select') { d.value = el.value; d.options = [...el.options].map(o => o.text); }
+    if (tag === 'select') { d.value = el.value; d.options = [...el.options].map(o => o.text);
+      d.selected = el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : ''; }
     if (el.classList && el.classList.contains('box')) d.checked = el.classList.contains('on');
     if (tag === 'input' && (el.type === 'checkbox' || el.type === 'radio')) d.checked = el.checked;
     if (el.getAttribute('role') === 'checkbox') d.checked = el.getAttribute('aria-checked') === 'true';
@@ -275,9 +276,13 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
         if on_event:  # live stream for a UI; never affects the run
             on_event(m["audit"][-1])
 
-    def refuse_value(label, shown, real, amounts=True):
+    def refuse_value(label, shown, real, amounts=True, kind=""):
         """Why a value must not be typed, or None. Checked in code, so it holds whatever the model was told.
         amounts=False for a dropdown: choosing an option the page itself offers invents nothing."""
+        if kind == "input:date" and real and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", real):
+            # a browser date field takes only YYYY-MM-DD; a garbled date is a formatting slip, not a missing fact
+            m["bad_action"] += 1
+            return f'a date field takes the form YYYY-MM-DD (for example "2027-01-01"), not "{shown}"'
         missing = unresolved(real)
         foreign = [] if missing else foreign_values(real, PROFILE, said)
         made_up = [] if missing or foreign or not amounts else invented_numbers(real, PROFILE, said)
@@ -366,7 +371,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 continue
             kind = act.get("action")
             log(f"  step {m['steps']}: {act}")
-            if kind not in ("fill", "fill_many"):  # any other action is a real step: the no-change streak restarts
+            if kind not in ("fill", "fill_many", "select"):  # any other action is a real step: the no-change streak restarts
                 noop_streak = 0
             if kind == "done":
                 m["done"] = True
@@ -441,7 +446,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         rejected.append(f'[{fel["id"]}] "{fel["label"]}" is not a text field: use a separate click action for it')
                         continue
                     real = restore(str(f.get("value", "")), PROFILE)
-                    why = refuse_value(fel["label"], f.get("value", ""), real, amounts=not is_select)
+                    why = refuse_value(fel["label"], f.get("value", ""), real, amounts=not is_select, kind=fel["kind"])
                     if why:
                         rejected.append(f'[{fel["id"]}] "{fel["label"]}" NOT TYPED: {why}')
                         continue
@@ -481,7 +486,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                                + (f'. Already contained their values: {", ".join(already)}' if already else "")
                                + (f'. NOT DONE: {"; ".join(rejected)}' if rejected else "")
                                + ("" if filled or not already or rejected else
-                                  ". Do NOT fill them again: choose the next step (click Continue or the right button, or press Enter).")
+                                  ". Do NOT fill them again: choose the next step: click Continue or the button that moves on (press Enter only in a search box).")
                                + page_error(page, err_before))
                 continue
             el = elements.get(act.get("id")) if isinstance(act.get("id"), int) else None
@@ -523,7 +528,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 elif kind == "fill":
                     # real data is substituted only here, locally; the log keeps the placeholder
                     real = restore(str(act.get("value", "")), PROFILE)
-                    why = refuse_value(el["label"], act.get("value", ""), real)
+                    why = refuse_value(el["label"], act.get("value", ""), real, kind=el["kind"])
                     if why:
                         history.append(f'NOT TYPED into "{el["label"]}": {why}')
                         continue
@@ -536,7 +541,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                             note("stuck", reason="kept re-typing a value the field already holds")
                             break
                         history.append(f'"{el["label"]}" already contains "{act.get("value")}". Do NOT fill it again: '
-                                       'choose the next step (press Enter in it, or click the right button).')
+                                       'choose the next step: click Continue or the button that moves on (press Enter only in a search box).')
                         continue
                     loc.fill(real, timeout=3000)
                     noop_streak = 0
@@ -551,7 +556,19 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         if not verdict:
                             continue
                     real = restore(str(act.get("value", "")), PROFILE)
+                    if real and real == el.get("selected"):  # already chosen: choosing it again is a loop, not progress
+                        m["noop_fills"] += 1
+                        noop_streak += 1
+                        note("noop_fill", label=el["label"])
+                        if noop_streak > 3:
+                            m["stuck"] = True
+                            note("stuck", reason="kept choosing a value the dropdown already shows")
+                            break
+                        history.append(f'"{el["label"]}" already shows "{real}". Do NOT choose it again: '
+                                       'choose the next step: click Continue or the button that moves on.')
+                        continue
                     loc.select_option(label=real, timeout=3000)
+                    noop_streak = 0
                     entered[el["label"]] = real
                     note("select", label=el["label"], value=str(act.get("value", "")))
                 if custom:
