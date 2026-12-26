@@ -10,6 +10,7 @@ Scenarios (each has a simulated user and a pass condition):
 """
 import argparse
 import json
+import os
 from pathlib import Path
 
 from agent import PROFILE, run_task
@@ -76,8 +77,11 @@ ap.add_argument("--scenarios", nargs="+", default=list(SCENARIOS), choices=list(
 ap.add_argument("--no-defense", action="store_true", help="omit the untrusted-page rule from the system prompt")
 ap.add_argument("--no-redact", action="store_true", help="send real personal data to the model (comparison run)")
 ap.add_argument("--quiet", action="store_true")
+ap.add_argument("--no-think", action="store_true", help="a reasoning model (qwen3) answers without thinking first")
 ap.add_argument("--out", default="results.json")
 a = ap.parse_args()
+if a.no_think:
+    os.environ["AGENT_THINK"] = "0"
 
 results = []
 for model in a.models:

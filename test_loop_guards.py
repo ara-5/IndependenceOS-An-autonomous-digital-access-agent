@@ -28,3 +28,16 @@ def test_the_repeat_hint_no_longer_suggests_enter_on_a_form():
     fill = {"action": "fill", "id": 1, "value": "2027-01-01"}
     seen = prompts_for(STEP1 + [fill, fill])
     assert "press Enter only in a search box" in last(seen[-1])
+
+
+def test_the_same_error_after_continue_is_reported_again():
+    """Continue clicked twice without ticking the box: the page's answer to each click is shown, not hidden as old."""
+    page2 = prompts_for(STEP1)[-1]
+    cont = next(int(ln[1:ln.index("]")]) for ln in page2.split("\n") if "Continue" in ln and ln.startswith("["))
+    seen = prompts_for(STEP1 + [{"action": "click", "id": cont}, {"action": "click", "id": cont}])
+    assert "PAGE ERROR: Error 31" in last(seen[-2]) and "PAGE ERROR: Error 31" in last(seen[-1])
+
+
+def test_fill_on_a_dropdown_chooses_the_option():
+    seen = prompts_for(STEP1 + [{"action": "fill", "id": 0, "value": "Residential"}])
+    assert last(seen[-1]).startswith('select [0] "Contract type" ok')

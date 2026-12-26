@@ -1,6 +1,7 @@
 """Mission Control: a voice-first local app for the agent.
 
   python app.py [--model gemma4:31b-cloud] [--show]   then open http://127.0.0.1:8765
+  python app.py --model qwen3:4b --no-think          fully on this computer (no cloud model, no credits)
 
 The page narrates what the agent does, shows consent requests as big Yes/No cards (with the
 read-back of what will be sent), and takes answers by keyboard, typing or on-device Whisper
@@ -8,6 +9,7 @@ read-back of what will be sent), and takes answers by keyboard, typing or on-dev
 """
 import argparse
 import json
+import os
 import queue
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -212,7 +214,10 @@ def main():
     ap.add_argument("--model", default="gemma4:31b-cloud")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--show", action="store_true", help="also show the browser the agent controls")
+    ap.add_argument("--no-think", action="store_true", help="a reasoning model (qwen3) answers without thinking first")
     a = ap.parse_args()
+    if a.no_think:
+        os.environ["AGENT_THINK"] = "0"
 
     def run(s):
         m = run_task(a.model, s.approve, s.answer, headless=not a.show, log=lambda *_: None, on_event=s.on_event)

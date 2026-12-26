@@ -176,12 +176,14 @@ def read_error(page):
         return ""
 
 
-def page_error(page, before):
-    """The page's error line for the history, only when the action produced it. An error that was already showing
-    stays on many pages until the form is sent again; repeating it after every action made small models redo the
-    step they had just done (re-selecting a value five times, clicking a box off again). It is still in PAGE TEXT."""
+def page_error(page, before, answer=False):
+    """The page's error line for the history. After a button click (answer=True) it is the page's answer to that
+    click, so it is always reported, even when the text is the same as before. After a fill, a choice or a checkbox
+    it is reported only when it is new: an error that was already showing stays on many pages until the form is
+    sent again, and repeating it after every action made small models redo the step they had just done
+    (re-selecting a value five times, clicking a box off again). It is still in PAGE TEXT."""
     err = read_error(page)
-    return f"; PAGE ERROR: {err}" if err and err != before else ""
+    return f"; PAGE ERROR: {err}" if err and (answer or err != before) else ""
 
 
 def describe(e):
@@ -495,6 +497,8 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 note("invalid_action", action=str(act)[:120])
                 history.append(f"invalid action {act}; use an id from the list")
                 continue
+            if kind == "fill" and el["kind"] == "select":  # "typing" into a dropdown means choosing that option
+                kind = "select"
             loc = page.locator(f'[data-aid="{el["id"]}"]')
             err_before = read_error(page)
             state = ""
@@ -574,7 +578,8 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 if custom:
                     _settle(page)
                 page.wait_for_timeout(150)
-                history.append(f'{kind} [{el["id"]}] "{el["label"]}" ok' + state + page_error(page, err_before))
+                history.append(f'{kind} [{el["id"]}] "{el["label"]}" ok' + state
+                               + page_error(page, err_before, answer=kind == "click" and "checked" not in el))
             except Exception as ex:
                 m["bad_action"] += 1
                 note("action_failed", action=kind, label=el["label"], error=str(ex).splitlines()[0][:160])
