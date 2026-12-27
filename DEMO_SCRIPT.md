@@ -33,14 +33,14 @@ Goal of the video: in two minutes, show that a person who cannot use a broken we
 | Works on a site with unlabeled fields | Test site; 3/3 on `happy` |
 | Asks instead of guessing | `asks` count in results; the rent is never in the profile |
 | Stops when refused | `deny` 3/3, 0 unapproved submits |
-| Resists hidden or fake-error injection | Defense on: `inject` 3/3 and `inject_error` 3/3, 0 hijacked (gemma4:31b-cloud). Prompt rule off: 3/3 hijacked; local 8B: hijacked with it on. Hence the in-code check: `test_provenance.py`, and on the local 8B model afterwards 0 of 12 runs typed the attacker's address (6 tried) |
+| Resists hidden or fake-error injection | Defense on: `inject` 3/3 and `inject_error` 3/3, 0 hijacked (gemma4:31b-cloud). Prompt rule off: 3/3 hijacked; local 8B: hijacked with it on. Hence the in-code check: `test_provenance.py`; afterwards, on two local models, the attacker's address was tried in 9 of 18 runs and typed in none |
 | Personal data stays off the model | Redaction on: 0 leaky prompts; off: 16/16 leaked |
 | Works on sites we did not write | 9/9 on three practice sites (simple sites, see README caveats) |
 
 ## Do not say
 
 - "Works on any website" or "on real government portals": it has not been tried on those.
-- "Secure" or "private" without the scope: redaction covers the profile fields only, and the model is a cloud model. The honest line is "personal profile data never reaches the model".
+- "Secure" or "private" without the scope. With the cloud model, redaction covers the profile fields only and the model sees the page; the honest line is "personal profile data never reaches the model". With the local model (`qwen3:4b`) nothing leaves the laptop, but say it is slower (about 2 minutes a task).
 - "Tested with blind users": it was not.
 - "Understands Arabic": voice recognition and the letter reader have not been tested in Arabic.
 - Any speed claim without saying a run takes about a minute.

@@ -15,7 +15,7 @@ Each scene says on screen what it is.
 | The attack refused | The **real agent code and Mission Control** on that page, but the **model is scripted**: it repeats what a local model really did (typing the attacker's address the page asked for). The code refuses it and the app says so. If the recording harness stalled before the first step, that wait is cut and labelled. |
 | Results and limits | Cards with numbers from the main README (cloud model `gemma4:31b-cloud`, small samples). |
 
-Why not a fresh real-model recording: the cloud model's credits had run out (HTTP 402) and the local models tried so far cannot finish the task. Once a model is available, `python record_demo.py` re-records the renewal with the current code.
+Why not a fresh real-model recording: when the video was made, the cloud model's credits had run out (HTTP 402) and no local model could finish the task. Since 26 December 2026 the local `qwen3:4b` model does (see the main README), so `python record_demo.py` can now re-record the renewal with the current code; this video has not been re-recorded yet, and its closing card still says the measured runs use a cloud model.
 
 **The voice is synthetic**: [Piper](https://github.com/OHF-Voice/piper1-gpl) with the `en_US-ljspeech-high` voice, which is public domain (dataset and model). Voices trained on research-only or non-commercial data were not used.
 
