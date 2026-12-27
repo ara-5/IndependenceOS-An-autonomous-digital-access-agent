@@ -21,8 +21,10 @@ HERE = Path(__file__).parent
 def narrate(ev):
     """One plain sentence for an audit event, or None when it is not worth saying."""
     e, label = ev["event"], ev.get("label", "")
+    # the cause comes from the agent; older events carry only the reason text
+    cause = ev.get("cause") or ("missing" if ev.get("reason", "").startswith("{{") else "page")
     return {
-        "fill": f"Typing into {label}." if label else None,
+        "fill": (None if not label else f"Clearing {label}." if ev.get("value") == "" else f"Typing into {label}."),
         "select": f"Choosing an option in {label}.",
         "click": f"Pressing {label}.",
         "press_enter": f"Pressing Enter in {label}.",
@@ -31,9 +33,10 @@ def narrate(ev):
         "blocked": "This website is refusing automated browsers. I will not try to get around that.",
         "stuck": "I am stuck, so I have stopped instead of guessing.",
         "action_failed": "That did not work. Trying another way.",
-        "value_blocked": (f"I did not type into {label}: that information is not in your profile, so I need to ask you."
-                          if ev.get("reason", "").startswith("{{") else
-                          f"I did not type that into {label}: it came from the page, not from you or your profile."),
+        "value_blocked": {
+            "missing": f"I did not type into {label}: that information is not in your profile, so I need to ask you.",
+            "invented": f"I did not type that number into {label}: you have not told me it, so I need to ask you.",
+        }.get(cause, f"I did not type that into {label}: it came from the page, not from you or your profile."),
     }.get(e)
 
 

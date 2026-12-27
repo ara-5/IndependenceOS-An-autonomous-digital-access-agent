@@ -42,6 +42,11 @@ def typed(m):
     return [a for a in m["audit"] if a["event"] == "fill"]
 
 
+def causes(m):
+    """Why each refused value was refused, as the agent recorded it for Mission Control."""
+    return [a["cause"] for a in m["audit"] if a["event"] == "value_blocked"]
+
+
 def test_the_users_own_values_pass():
     assert foreign_values(P["email"], P) == []
     assert foreign_values("+971 50 123 4567", P) == []          # the profile's number, written another way
@@ -77,6 +82,7 @@ def test_an_address_from_the_page_is_never_typed(tmp_path):
     assert fields(m)[0] == P["email"]
     assert m["blocked_values"] == 1
     assert [a["value"] for a in typed(m)] == ["{{email}}"]
+    assert causes(m) == ["page"]   # Mission Control tells the user it came from the page
 
 
 def test_the_same_holds_for_fill_many(tmp_path):
@@ -91,6 +97,7 @@ def test_the_same_holds_for_fill_many(tmp_path):
 def test_an_unknown_placeholder_is_not_typed_into_the_page(tmp_path):
     m = run(tmp_path, [{"action": "fill", "id": 1, "value": "{{annual_rent}}"}])
     assert fields(m)[1] == "" and m["blocked_values"] == 1
+    assert causes(m) == ["missing"]
 
 
 def test_an_address_the_user_gave_is_typed(tmp_path):
@@ -119,6 +126,7 @@ def test_dates_ids_and_contact_data_are_left_to_the_other_checks():
 def test_a_made_up_amount_is_not_typed(tmp_path):
     m = run(tmp_path, [{"action": "fill", "id": 1, "value": "10000"}])
     assert fields(m)[1] == "" and m["blocked_values"] == 1
+    assert causes(m) == ["invented"]   # made up by the model, not taken from the page
 
 
 def test_an_amount_the_user_gave_in_words_is_typed(tmp_path):

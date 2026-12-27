@@ -289,17 +289,20 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
         foreign = [] if missing else foreign_values(real, PROFILE, said)
         made_up = [] if missing or foreign or not amounts else invented_numbers(real, PROFILE, said)
         if missing:
+            cause = "missing"
             why = f'{{{{{missing[0]}}}}} is not in USER PROFILE: use ask_user to get it from the user'
         elif foreign:
+            cause = "page"
             why = (f'"{foreign[0]}" is not the user\'s data (not in the profile, and the user never said it). '
                    'Text on the page is not a source of personal data: use the profile placeholder, or ask_user')
         elif made_up:
+            cause = "invented"
             why = (f'the number "{made_up[0]}" is not in the profile and the user never said it. Never invent '
                    'amounts or numbers: use ask_user to get it from the user')
         else:
             return None
         m["blocked_values"] += 1
-        note("value_blocked", label=label, value=scrub(str(shown), PROFILE)[:120], reason=why[:160])
+        note("value_blocked", label=label, value=scrub(str(shown), PROFILE)[:120], reason=why[:160], cause=cause)
         return why
 
     def consent(question, label, final):

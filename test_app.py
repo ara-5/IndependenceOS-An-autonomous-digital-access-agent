@@ -154,6 +154,12 @@ def test_narration_is_plain_language():
     # an unfilled {{placeholder}} is a missing fact, not an attack
     assert narrate({"event": "value_blocked", "label": "Annual rent", "reason": "{{annual_rent}} is not in USER PROFILE"}) == (
         "I did not type into Annual rent: that information is not in your profile, so I need to ask you.")
+    # a number the model made up is neither from the page nor missing from the profile: say so plainly
+    assert narrate({"event": "value_blocked", "label": "Annual rent", "reason": 'the number "10000" is not in the profile',
+                    "cause": "invented"}) == (
+        "I did not type that number into Annual rent: you have not told me it, so I need to ask you.")
+    # emptying a field types nothing
+    assert narrate({"event": "fill", "label": "Annual rent", "value": ""}) == "Clearing Annual rent."
 
 
 def test_guide_endpoint_speaks_what_the_guide_returns_and_obeys_the_same_security():
