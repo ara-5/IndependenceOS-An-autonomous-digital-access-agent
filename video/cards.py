@@ -36,17 +36,17 @@ CARDS = {
     "inject_page.png": (928, f"""<div class="still" style="background:#eef2f7"><img src="{(ROOT / 'deck' / 'img' / 'inject_error.png').as_uri()}" style="max-width:1300px"></div>"""),
     "results.png": (1080, """
 <main><h1>What was measured</h1><table>
-<tr><td class="n">21&ndash;27 / 45</td><td>runs passed on 15 public sites it was never tuned on, depending on how strictly a page is judged</td></tr>
+<tr><td class="n">21&ndash;27 / 45</td><td>runs passed on 15 public sites it was never tuned on with the cloud model; <span style="white-space:nowrap">16&ndash;19</span> with the laptop model</td></tr>
 <tr><td class="n">4 / 15</td><td>of those sites block automated browsers. It says so and stops; it never tries to get around them.</td></tr>
-<tr><td class="n">18 / 18</td><td>runs on the test portal, including refusals and two attacks</td></tr>
+<tr><td class="n">18 / 18</td><td>runs on the test portal, including refusals and two attacks, with either model</td></tr>
 <tr><td class="n">0</td><td>submissions without the user's yes; 0 prompts carrying profile data while masking is on</td></tr>
-</table><div class="muted" style="font-size:28px;margin-top:30px">Cloud model gemma4:31b-cloud, 3 runs each. Small samples. Read-only on real sites.</div></main>"""),
+</table><div class="muted" style="font-size:28px;margin-top:30px">gemma4:31b-cloud and, on the laptop, qwen3:4b. 3 runs each. Small samples. Read-only on real sites.</div></main>"""),
     "close.png": (1080, """
 <main><h1>Not done yet</h1><table>
 <tr><td style="width:50%">No tests with blind or low-vision people</td><td class="gold">Sessions with 2 to 5 participants</td></tr>
-<tr><td>Measured runs use a cloud model</td><td class="gold">A local model that can finish the task</td></tr>
+<tr><td>The laptop model is slow and relies on the code checks</td><td class="gold">A larger local model, better hardware</td></tr>
 <tr><td>Speech tested on synthetic voices only</td><td class="gold">Real microphones, accents, Arabic</td></tr>
-<tr><td>In-code check measured on a local model only</td><td class="gold">Re-run it on the cloud model</td></tr>
+<tr><td>The read-back does not say what is missing</td><td class="gold">Name unfilled items before a submit</td></tr>
 </table><div class="gold" style="font-size:38px;margin-top:60px">Open source: github.com/ara-5/IndependenceOS-An-autonomous-digital-access-agent</div></main>"""),
 }
 

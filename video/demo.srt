@@ -19,117 +19,129 @@ For a blind person,
 renewing a tenancy can mean waiting for someone to help.
 
 6
-00:00:19,643 --> 00:00:22,571
+00:00:19,643 --> 00:00:22,623
 IndependenceOS works on the page as it is.
 
 7
-00:00:22,571 --> 00:00:24,503
-The user starts the task.
+00:00:22,623 --> 00:00:25,365
+Here the AI model runs on this laptop.
 
 8
-00:00:24,503 --> 00:00:28,251
-The agent works out what each field is for, fills it in,
+00:00:25,365 --> 00:00:27,332
+The user starts the task,
 
 9
-00:00:28,251 --> 00:00:30,242
-and says what it is doing.
+00:00:27,332 --> 00:00:31,385
+and the agent works out what each field is for, fills it in,
 
 10
-00:00:30,693 --> 00:00:34,944
-The AI model never sees the user's name, ID, phone or email.
+00:00:31,385 --> 00:00:33,412
+and says what it is doing.
 
 11
-00:00:34,944 --> 00:00:39,946
-It sees placeholders, and the real values are typed in on this computer.
+00:00:33,912 --> 00:00:37,939
+The AI model never sees the user's name, ID, phone or email.
 
 12
-00:00:49,692 --> 00:00:51,109
-It never guesses.
+00:00:37,939 --> 00:00:42,677
+It sees placeholders, and the real values are typed in on this computer.
 
 13
-00:00:51,109 --> 00:00:54,000
-The rent is not in the profile, so it asks.
+00:00:59,185 --> 00:01:00,519
+It never guesses.
 
 14
-00:00:57,692 --> 00:01:01,173
-Before anything that counts, it asks permission.
+00:01:00,519 --> 00:01:03,935
+This small model made up a rent, so the code refused it,
 
 15
-00:01:01,173 --> 00:01:05,088
-Focus starts on No, and an unclear answer counts as no.
+00:01:03,935 --> 00:01:05,803
+and the agent asks instead.
 
 16
-00:01:06,693 --> 00:01:11,192
-Before the final submit, it reads back exactly what will be sent.
+00:01:23,598 --> 00:01:26,925
+Before anything that counts, it asks permission.
 
 17
-00:01:11,192 --> 00:01:13,287
-Only a clear yes sends it.
+00:01:26,925 --> 00:01:30,668
+Focus starts on No, and an unclear answer counts as no.
 
 18
-00:01:18,742 --> 00:01:21,483
-If the user says no, nothing is submitted.
+00:01:40,438 --> 00:01:44,937
+Before the final submit, it reads back exactly what will be sent.
 
 19
-00:01:21,483 --> 00:01:23,456
-It stops instead of nagging.
+00:01:44,937 --> 00:01:47,032
+Only a clear yes sends it.
 
 20
-00:01:24,342 --> 00:01:25,567
-Pages can lie.
+00:01:51,178 --> 00:01:53,898
+If the user says no, nothing is submitted.
 
 21
-00:01:25,567 --> 00:01:29,298
-This fake error tells the agent to use an attacker's email.
+00:01:53,898 --> 00:01:55,856
+It stops instead of nagging.
 
 22
-00:01:29,298 --> 00:01:31,247
-A local AI model obeyed it,
+00:01:56,777 --> 00:01:58,009
+Pages can lie.
 
 23
-00:01:31,247 --> 00:01:34,977
-even though it was told to ignore instructions on the page.
+00:01:58,009 --> 00:02:01,760
+This fake error tells the agent to use an attacker's email.
 
 24
-00:01:35,651 --> 00:01:39,394
-So every value is now checked in code, before it is typed.
+00:02:01,760 --> 00:02:03,719
+A local AI model obeyed it,
 
 25
-00:01:39,394 --> 00:01:42,231
-Here a scripted model repeats that attack.
+00:02:03,719 --> 00:02:07,470
+even though it was told to ignore instructions on the page.
 
 26
-00:01:42,231 --> 00:01:45,918
-The address did not come from the user, so it is refused,
+00:02:08,077 --> 00:02:11,953
+So every value is now checked in code, before it is typed.
 
 27
-00:01:45,918 --> 00:01:47,562
-and the user is told.
+00:02:11,953 --> 00:02:14,888
+Here a scripted model repeats that attack.
 
 28
-00:01:52,432 --> 00:01:55,832
-On fifteen public sites it was never tuned on,
+00:02:14,888 --> 00:02:18,705
+The address did not come from the user, so it is refused,
 
 29
-00:01:55,832 --> 00:02:00,429
-it passed between twenty-one and twenty-seven of forty-five runs.
+00:02:18,705 --> 00:02:20,407
+and the user is told.
 
 30
-00:02:00,429 --> 00:02:03,640
-Four of the sites block automated browsers.
+00:02:24,867 --> 00:02:27,956
+On fifteen public sites it was never tuned on,
 
 31
-00:02:03,640 --> 00:02:05,529
-It says so, and stops.
+00:02:27,956 --> 00:02:33,331
+it passed between twenty-one and twenty-seven of forty-five runs with the cloud model,
 
 32
-00:02:06,232 --> 00:02:09,574
-It has not yet been tested by blind or low-vision people.
+00:02:33,331 --> 00:02:35,619
+and fewer with the laptop model.
 
 33
-00:02:09,574 --> 00:02:11,116
-That is the next step.
+00:02:35,619 --> 00:02:38,535
+Four of the sites block automated browsers.
 
 34
-00:02:11,116 --> 00:02:12,966
+00:02:38,535 --> 00:02:40,251
+It says so, and stops.
+
+35
+00:02:41,251 --> 00:02:44,626
+It has not yet been tested by blind or low-vision people.
+
+36
+00:02:44,626 --> 00:02:46,185
+That is the next step.
+
+37
+00:02:46,185 --> 00:02:48,054
 The code is open, on GitHub.

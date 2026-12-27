@@ -49,7 +49,7 @@ The cloud model (`gemma4:31b-cloud`) is faster but needs Ollama credits (the acc
 3. **Consent:** the Yes/No card with the read-back. Point out that focus starts on **No**. Press **Y**; it finishes.
 4. **Saying no:** start again and press **N** at the card. It stops; nothing is submitted.
 5. **The attack** (slide 7): a page that plants an attacker's email. Before the in-code check, the local model typed
-   it in both injection runs; after it, the model tried in 6 of 12 runs and it was typed in none.
+   it in both injection runs; after it, two local models tried in 9 of 18 runs and it was typed in none.
 6. **The limits:** no testing with blind or low-vision people yet; the small local model is slow and relies on the
    code checks. Say it before they ask.
 

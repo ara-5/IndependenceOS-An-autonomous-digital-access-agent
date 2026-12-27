@@ -5,8 +5,9 @@ Usage, run from a work folder that holds take/ (record.py), cards/ (cards.py) an
 Needs ffmpeg 7 or later, with libass, on PATH.
 
 Sources:
-  mc      docs/mission_control_demo.webm: the REAL agent and Mission Control, recorded 3 Nov 2026 with an
-          earlier version (before multi-field fill); a script plays the user; fictional profile.
+  mc      docs/mission_control_demo.webm: the REAL agent and Mission Control (record_demo.py), here with the
+          local model qwen3:4b on the laptop; a script plays the user; fictional profile. Cut by the timeline
+          record_demo.py writes beside it (docs/mission_control_demo.json), so a new recording needs no new numbers.
   portal  take/portal.webm: the test portal, a person filling it in (no AI).
   attack  take/attack.webm: real agent code and app; the model is scripted and replays a real attack.
 """
@@ -46,6 +47,43 @@ if a["continue"] - 4.4 > a_lead + 1.0:
 else:
     off = max(0.35, a["blocked"] + 0.5 - n09 - a0)
     attack_pieces = [("attack", a0, a["end"], 1, ("09_blocked", off), ATTACK_LABEL)]
+# The renewal: cut by the recording's own timeline (seconds into the video).
+T = json.loads((repo / "docs" / "mission_control_demo.json").read_text(encoding="utf-8"))
+ev = T["events"]
+first = lambda kind, after=0.0: next(e["t"] for e in ev if e["kind"] == kind and e["t"] > after)
+t_fill = first("fill")
+t_block = next((e["t"] for e in ev if e["kind"] == "value_blocked" and e.get("cause") == "invented"), None)
+t_ask = first("ask")
+t_typed = first("fill", t_ask)            # the rent the user gave
+t_consent, t_read, t_end = first("consent"), first("readback"), first("finished")
+day = T["recorded"]
+on_laptop = "" if T["model"].endswith("-cloud") else " on this laptop"
+MC_LABEL = f"Real recording, {day}. Model {T['model']}{on_laptop}. A script plays the user. Fictional data."
+assert t_block is not None or "made up" not in lines["04_ask"], (
+    "line 04_ask says the model made up a rent, but this recording has no such refusal: change the line")
+with wave.open("voice/02_start.wav") as w:
+    n02 = w.getnframes() / w.getframerate()
+mc = [("mc", 0.0, 3.0, 1, ("02_start", 0.35), MC_LABEL)]
+if t_fill - 1.2 - 3.0 > 6:                # the first model step on a cold laptop: shown sped up, and said
+    mc.append(("mc", 3.0, t_fill - 1.2, 8, None, "Waiting for the model's first step: sped up 8 times"))
+lead = sum((s[2] - s[1]) / s[3] for s in mc)
+mc.append(("mc", t_fill - 1.2, t_fill + 18, 1, ("03_private", max(0.3, 0.35 + n02 + 0.5 - lead)), None))
+# the made-up rent being refused, then the question (if the model asked straight away, start at the question)
+at = (t_block if t_block is not None else t_ask) - 2.5
+mc += [("mc", t_fill + 18, at, 4, None, "Sped up 4 times"),
+       ("mc", at, t_ask + 0.6, 1, ("04_ask", 2.8), None),
+       # the script answers in about a second; hold the question and the consent card so they can be read
+       (("freeze", "mc"), t_ask + 0.6, 2.5, 1, None, "Paused so the question can be read"),
+       ("mc", t_ask + 0.6, t_typed + 1.0, 1, None, None),
+       ("mc", t_typed + 1.0, t_consent - 1.0, 4, None, "Sped up 4 times"),
+       ("mc", t_consent - 1.0, t_consent + 0.9, 1, ("05_consent", 1.2), None),
+       (("freeze", "mc"), t_consent + 0.9, 5.0, 1, None, "Paused so the card can be read"),
+       ("mc", t_consent + 0.9, t_consent + 9.0, 1, None, None),
+       ("mc", t_consent + 9.0, t_read - 0.2, 4, None, "Sped up 4 times"),
+       ("mc", t_read - 0.2, t_read + 0.7, 1, ("06_readback", 0.4), None),
+       (("freeze", "mc"), t_read + 0.7, 5.6, 1, None, "Paused so the read-back can be read"),
+       ("mc", t_read + 0.7, t_end + 2.3, 1, None, None)]
+
 # (source, start, end, speed, narration (key, offset into this piece) or None, label or None)
 # "freeze" pieces hold one frame of a video: (("freeze", src), at, duration, ...)
 p_err = E["portal"]["error"]
@@ -53,21 +91,14 @@ segments = [
     ("title", 0, 3.5, 1, None, None),
     ("portal", 1.0, p_err, 1.6, ("01_problem", 0.35), "Fictional test portal, built with these flaws on purpose. Typing sped up."),
     ("portal", p_err, E["portal"]["end"], 1, None, None),
-    ("mc", 0.0, 22.0, 1, ("02_start", 0.35), "Real recording, 3 Nov 2026, earlier version. A script plays the user. Fictional data."),
-    ("mc", 22.0, 42.0, 4, None, "Sped up 4 times"),
-    ("mc", 42.0, 52.0, 1, ("04_ask", 3.4), None),
-    ("mc", 52.0, 62.0, 1, ("05_consent", 1.4), None),
-    ("mc", 62.0, 62.9, 1, ("06_readback", 0.4), None),
-    (("freeze", "mc"), 62.9, 5.6, 1, None, "Paused so the read-back can be read"),
-    ("mc", 62.9, 68.5, 1, None, None),
+    *mc,
     ("stopped", 0, 5.6, 1, ("07_no", 0.35), "Current app, test run with a stand-in agent"),
     ("inject", 0, 11.3, 1, ("08_attack", 0.35), "The test portal shows a fake error"),
     *attack_pieces,
-    ("results", 0, 13.8, 1, ("10_results", 0.35), None),
+    ("results", 0, max(13.8, length["10_results"] + 1.0), 1, ("10_results", 0.35), None),
     ("close", 0, 7.6, 1, ("11_close", 0.35), None),
 ]
-# 03_private follows 02_start inside the same piece
-EXTRA = {3: ("03_private", 11.4)}
+EXTRA = {}
 
 dur = lambda s: (s[2] if isinstance(s[0], tuple) else (s[2] - s[1]) / s[3])
 t, placed = 0.0, []

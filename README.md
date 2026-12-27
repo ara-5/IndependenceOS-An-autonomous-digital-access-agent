@@ -6,7 +6,7 @@ Built for the Dubai Chamber of Digital Economy AI Agents Championship (Best Soci
 
 > **Status: working prototype, not yet tested with real users.** Safety behaviour (consent, redaction, injection defense) is covered by tests and benchmarks. Reliability on sites it was never tuned on is about 40 to 60% with the cloud model depending on how strictly pages are judged (three held-out trials, 45 runs; see below), mostly because many sites block automated browsers. It also runs entirely on the laptop with a small local model (`qwen3:4b`), which finishes the test-portal task but is slower and weaker on new sites (16 to 19 of the same 45 runs). The agent has not been tried by blind or low-vision people yet. All numbers come from small runs.
 
-**See it:** the [narrated demo video](video/demo.mp4) (about 2 minutes; [what in it is real](video/README.md)), the [pitch deck](deck/IndependenceOS_pitch.pdf), and [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user). For judges: [submission summary](SUBMISSION.md). For the pitch days: [STAGE.md](STAGE.md) (live-demo checklist; the demo runs on the laptop's own model, with no internet).
+**See it:** the [narrated demo video](video/demo.mp4) (under 3 minutes, recorded with the local model; [what in it is real](video/README.md)), the [pitch deck](deck/IndependenceOS_pitch.pdf), and [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user). For judges: [submission summary](SUBMISSION.md). For the pitch days: [STAGE.md](STAGE.md) (live-demo checklist; the demo runs on the laptop's own model, with no internet).
 
 ## The problem
 
@@ -282,7 +282,7 @@ Earlier local models did not finish the task: `llama3.2:3b` and `gemma3:1b` loop
 
 ![Mission Control after the user says no](docs_screenshot_stopped.png)
 
-**Video:** [docs/mission_control_demo.webm](docs/mission_control_demo.webm) (about 70 seconds, 7 MB; GitHub shows a download or preview link, not an inline player). It is a recording of the real Mission Control page with the real agent completing the renewal on the bundled test site, not sped up. **A script plays the user** (types the rent, presses `Y`), so it shows the system working, not a person using it. The data is the fictional profile. Regenerate it with `python record_demo.py`. There is no recording yet of a real person, a real microphone or a screen reader.
+**Video:** [docs/mission_control_demo.webm](docs/mission_control_demo.webm) (163 seconds, 17 MB; GitHub shows a download or preview link, not an inline player). It is a recording of the real Mission Control page with the real agent and the local `qwen3:4b` model completing the renewal on the bundled test site, not sped up (recorded 27 Dec 2026; the screenshots above come from the same run). **A script plays the user** (types the rent, presses `Y`), so it shows the system working, not a person using it. The data is the fictional profile. Regenerate it with `python record_demo.py --model qwen3:4b --no-think`; it also writes the timeline the demo video is cut by. There is no recording yet of a real person, a real microphone or a screen reader.
 ## Run it
 
 ```
