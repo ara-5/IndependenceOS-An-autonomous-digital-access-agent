@@ -160,6 +160,7 @@ def test_narration_is_plain_language():
         "I did not type that number into Annual rent: you have not told me it, so I need to ask you.")
     # emptying a field types nothing
     assert narrate({"event": "fill", "label": "Annual rent", "value": ""}) == "Clearing Annual rent."
+    assert narrate({"event": "choice_blocked", "label": "Extra Cheese"}) == "I did not choose Extra Cheese: you did not ask for it."
 
 
 def test_guide_endpoint_speaks_what_the_guide_returns_and_obeys_the_same_security():

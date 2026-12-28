@@ -19,8 +19,9 @@ def _name(label):
     return re.sub(r"[:*]+$", "", str(label)).strip()
 
 
-def readback(entered, unfilled=(), max_items=12, max_gaps=8):
+def readback(entered, unfilled=(), max_items=12, max_gaps=8, not_asked=()):
     """entered: {field label: value}. unfilled: [{"label", "required"}] (or plain labels) still empty in the form.
+    not_asked: chosen options the user did not ask for (choices.not_asked), named before the gaps.
     Returns a sentence to speak, or '' if nothing was entered and nothing is missing."""
     items = [(_name(k), str(v).strip()) for k, v in entered.items() if str(v).strip()]
     out = []
@@ -29,6 +30,9 @@ def readback(entered, unfilled=(), max_items=12, max_gaps=8):
         parts = ", ".join(f"{k}: {v}" for k, v in shown)
         more = f" and {len(items) - len(shown)} earlier items" if len(items) > len(shown) else ""
         out.append(f"This will send: {parts}{more}.")
+    extra = [_name(x) for x in not_asked if _name(x)]
+    if extra:
+        out.append(f"Not asked for: {', '.join(extra[:max_gaps])}.")
     gaps = []
     for g in unfilled:
         label, required = (g.get("label", ""), g.get("required")) if isinstance(g, dict) else (g, False)

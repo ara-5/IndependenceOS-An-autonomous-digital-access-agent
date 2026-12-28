@@ -95,9 +95,10 @@ def test_a_consequential_radio_is_still_gated(tmp_path):
     assert "checked=false" in line(seen[1], "Pay now")  # ... said no, and nothing was chosen
 
 
-def test_an_extra_topping_is_read_back():
-    """Found live: the local model ticked Extra Cheese as well as Bacon. The user must hear it before saying yes."""
+def test_an_extra_topping_is_refused_and_not_read_back():
+    """Found live: the local model ticked Extra Cheese as well as Bacon. It is now refused (choices.py)."""
     _, asked, m = run([CONTACT, {"action": "select", "id": 4, "value": "Medium"}, {"action": "click", "id": 6},
                        {"action": "click", "id": 7}, {"action": "click", "id": 12}])
-    assert "Pizza Toppings: Bacon, Extra Cheese." in asked[0]
+    assert "Pizza Toppings: Bacon." in asked[0] and "Extra Cheese" not in asked[0]
+    assert m["unasked_choices"] == 1
     assert any(e["event"] == "choice_as_click" and e["clicked"] == "Medium" for e in m["audit"])

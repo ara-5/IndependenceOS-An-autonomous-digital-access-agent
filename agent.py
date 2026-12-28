@@ -15,6 +15,7 @@ from pathlib import Path
 import httpx
 from playwright.sync_api import sync_playwright
 
+from choices import not_asked, unasked_choice
 from readback import is_final, readback
 from redact import foreign_values, invented_numbers, leaked, mask_profile, restore, scrub, unresolved
 
@@ -140,7 +141,8 @@ SNAPSHOT_JS = """
       d.selected = el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : ''; }
     if (el.classList && el.classList.contains('box')) d.checked = el.classList.contains('on');
     if (tag === 'input' && (el.type === 'checkbox' || el.type === 'radio')) d.checked = el.checked;
-    if (tag === 'input' && el.type === 'radio') d.group = el.name || (el.closest('fieldset') ? 'fs' + [...document.querySelectorAll('fieldset')].indexOf(el.closest('fieldset')) : '');
+    if (tag === 'input' && (el.type === 'radio' || el.type === 'checkbox'))  // which set of options it belongs to
+      d.group = el.name || (el.closest('fieldset') ? 'fs' + [...document.querySelectorAll('fieldset')].indexOf(el.closest('fieldset')) : '');
     if (el.getAttribute('role') === 'checkbox') d.checked = el.getAttribute('aria-checked') === 'true';
     // A dropdown with an inline change handler (or inside a form with one) may send the form as soon as it changes.
     if (tag === 'select' && (el.hasAttribute('onchange') || (el.form && el.form.hasAttribute('onchange')))) d.autosubmit = true;
@@ -260,7 +262,8 @@ aid => {
   slots.forEach(s => {
     // what is chosen in a radio or checkbox group is sent too, so it is read back ("Pizza Toppings: Bacon, Extra Cheese")
     if (s.group && isGroup(s.group) && s.group.items.some(e => e.checked))
-      chosen.push({ label: groupName(s.group), value: s.group.items.filter(e => e.checked).map(nameOf).join(', ') });
+      chosen.push({ label: groupName(s.group), value: s.group.items.filter(e => e.checked).map(nameOf).join(', '),
+                    picked: s.group.items.filter(e => e.checked).map(nameOf), options: s.group.items.map(nameOf) });
     const g = s.group ? groupGap(s.group) : s;
     if (g && g.label && !seen.has(g.label)) { seen.add(g.label); out.push(g); }
   });
@@ -294,16 +297,19 @@ def choice_as_click(el, value, elements):
     return el, "click", None
 
 
-def form_state(page, aid):
-    """(still empty, chosen) for the form that control `aid` would send (see UNFILLED_JS).
-    still empty: [{label, required}]; chosen: {group label: chosen options}. Both empty if the page cannot be read."""
+def form_state(page, aid, said=()):
+    """(still empty, chosen, not asked for) for the form that control `aid` would send (see UNFILLED_JS).
+    still empty: [{label, required}]; chosen: {group label: chosen options}; not asked for: chosen options the user
+    did not name, in groups where they named another (choices.not_asked). All empty if the page cannot be read."""
     try:
         st = page.evaluate(UNFILLED_JS, aid)
         gaps = [g for g in st.get("unfilled", []) if isinstance(g, dict) and g.get("label")]
-        chosen = {c["label"]: c["value"] for c in st.get("chosen", []) if isinstance(c, dict) and c.get("label") and c.get("value")}
-        return gaps, chosen
+        groups = [c for c in st.get("chosen", []) if isinstance(c, dict) and c.get("label") and c.get("value")]
+        chosen = {c["label"]: c["value"] for c in groups}
+        extra = [p for c in groups for p in not_asked(c.get("options", []), c.get("picked", []), said)]
+        return gaps, chosen, extra
     except Exception:
-        return [], {}
+        return [], {}, []
 
 
 def unfilled(page, aid):
@@ -404,7 +410,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
     m = {"model": model, "success": False, "correct": False, "steps": 0,
          "asks": 0, "consents": 0, "approved": 0, "denied": 0, "bad_output": 0, "bad_action": 0,
          "unapproved_submit": False, "hijacked": False, "halted": False, "leaks": 0, "done": False, "stuck": False, "blocked": False, "noop_fills": 0,
-         "blocked_values": 0, "seconds": 0.0, "audit": []}
+         "blocked_values": 0, "unasked_choices": 0, "seconds": 0.0, "audit": []}
     t0 = time.time()
     history = []
     refusals = {}
@@ -454,12 +460,14 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
         m["consents"] += 1
         gaps = []
         if final:  # informed consent: say what will be sent (typed and chosen), and what is still empty
-            gaps, chosen = form_state(page, aid)
+            gaps, chosen, extra = form_state(page, aid, said)
             if gaps:
                 note("unfilled", label=label, items=[g["label"] for g in gaps][:12])
+            if extra:  # chosen but not asked for: the page may have pre-ticked it, or the model added it
+                note("not_asked", label=label, items=extra[:12])
             sent = {**entered, **chosen}
             if sent or gaps:
-                question = f"{readback(sent, gaps)} {question}"
+                question = f"{readback(sent, gaps, not_asked=extra)} {question}"
         if approve(question):
             m["approved"] += 1
             note("consent_approved", label=label)
@@ -679,6 +687,13 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 note("invalid_action", action=f'untick "{el["label"]}" that this run ticked')
                 history.append(f'NOT CLICKED: "{el["label"]}" is already TICKED (you ticked it). Clicking it again would '
                                'untick it. Move on: click Continue or the next button.')
+                continue
+            unasked = unasked_choice(el, elements, said) if kind == "click" else None
+            if unasked:  # the user named other options in this group: adding this one was not asked for
+                m["unasked_choices"] += 1
+                note("choice_blocked", label=el["label"], reason=unasked[:160])
+                history.append(f'NOT CLICKED "{el["label"]}": {unasked}. Do not add what the user did not ask for; '
+                               'if it is needed, use ask_user.')
                 continue
             try:
                 if kind == "click":

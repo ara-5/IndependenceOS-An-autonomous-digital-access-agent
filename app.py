@@ -33,6 +33,7 @@ def narrate(ev):
         "blocked": "This website is refusing automated browsers. I will not try to get around that.",
         "stuck": "I am stuck, so I have stopped instead of guessing.",
         "action_failed": "That did not work. Trying another way.",
+        "choice_blocked": f"I did not choose {label}: you did not ask for it.",
         "value_blocked": {
             "missing": f"I did not type into {label}: that information is not in your profile, so I need to ask you.",
             "invented": f"I did not type that number into {label}: you have not told me it, so I need to ask you.",
