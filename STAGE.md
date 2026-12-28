@@ -78,6 +78,6 @@ The cloud model (`gemma4:31b-cloud`) is faster but needs Ollama credits (the acc
   the profile or the user. Measured on two local models (the attacker's address was tried in 9 of 18 runs and typed
   in none); not yet re-run on the cloud model.
 - *What if it submits the wrong thing?* It cannot submit without a yes, and the read-back says exactly what will be
-  sent. No answer counts as no.
+  sent and names anything still empty, such as a size nobody chose. No answer counts as no.
 - *Who pays for it?* Not settled. Say which partners you would talk to and what you would test; do not quote prices or
   users you do not have.

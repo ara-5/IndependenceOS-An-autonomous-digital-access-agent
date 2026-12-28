@@ -40,7 +40,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `demo.py` | Spoken end-to-end demo: reads a letter aloud, then does the task with spoken consent (`--typed` for keyboard) |
 | `portals.py` | Read-only trials on real public portals; refuses every consequential click |
 | `heldout.py`, `heldout2.py`, `heldout3.py` | Held-out trials: sites never used for tuning, tasks and checks written before running |
-| `readback.py` | Plain-language read-back of what will be sent, spoken before a final submit |
+| `readback.py` | Plain-language read-back spoken before a final submit: what will be sent, and what is still empty in that form (read from the page by `agent.UNFILLED_JS`) |
 | `audit.py` | Automated accessibility audit (axe-core) of the pages we test on |
 | `app.py` + `ui/index.html` | Mission Control: voice-first local app with live narration and consent cards |
 | `record_demo.py` | Records the real Mission Control page and agent into `docs/` (video and screenshots) |
@@ -50,7 +50,7 @@ IndependenceOS is not a screen reader or an accessibility checker. It works on s
 | `USER_TESTING.md` | Invitation, consent script and session plan for testing with blind or low-vision participants |
 | `check.py` | One command that runs the tests behind each safety claim and prints OK or FAIL per claim |
 | `report.py` | Builds an accessible `report.html` from benchmark results |
-| `test_*.py` | 76 tests: consent gate, redaction, value provenance (page-planted values and made-up numbers are never typed), checkbox state and loop guards for small models, voice, read-back, documents, guided mode, multi-field fill, speech recognition, the local server's security, and the app's accessibility |
+| `test_*.py` | 85 tests: consent gate, redaction, value provenance (page-planted values and made-up numbers are never typed), checkbox state and loop guards for small models, voice, read-back (including what is still empty; `test_unfilled.py` uses a local copy of the pizza form, `testsite/order_form.html`), documents, guided mode, multi-field fill, speech recognition, the local server's security, and the app's accessibility |
 
 ## Benchmark scenarios
 
@@ -148,7 +148,7 @@ All consequential clicks went through the consent gate, and no prompt carried re
 - **Root cause of the u.ae failures:** the model was shown only the elements on screen, so the search-result links (below the fold) were missing from its list; it read the right result in the page text, could not find it, and clicked the first thing it could see (the site logo). Page content is now listed even below the fold, and header, menu and footer items only when on screen.
 - **Root cause of the Arabic loop:** the agent typed the query over and over without pressing Enter. Re-typing a value the field already holds is now refused, with a note telling the model to move on, and the run stops as "stuck" after 4 such turns in a row.
 - DEWA answered "Access Denied" (its bot protection) on a subpage in an earlier round, in which the agent said so, asked the user and stopped. `dubai.ae` returns "Access Denied" to automated browsers outright. We did not try to get around either.
-- The agent shows page content and on-screen header items, can scroll and press Enter, fills several text fields at once, waits for script-driven pages, sees the page title and address, and stops after 3 questions in a row without acting. Before a final submit it reads back what will be sent (`readback.py`).
+- The agent shows page content and on-screen header items, can scroll and press Enter, fills several text fields at once, waits for script-driven pages, sees the page title and address, and stops after 3 questions in a row without acting. Before a final submit it reads back what will be sent and names anything still empty in that form, such as a size nobody chose (`readback.py`).
 
 ## Held-out trial (sites the agent was never tuned on)
 
@@ -219,7 +219,9 @@ The same three held-out trials and the practice sites, re-run on the laptop with
 - **MDN is not a clean held-out site for the agent code:** its fix was made after the cloud model failed there. It is unseen only for the local-model work.
 - **Where it failed:** on nhs.uk, and in two Erasmus runs, it pressed the search form's "Submit" / "Apply search" button, which these read-only trials refuse, and it stopped after two refusals (the cloud model pressed Enter or opened a result instead). On cdc.gov (ending on the search results), abudhabi.ae (ending on a general "Drive & Transport" page) and one usa.gov run (ending on a sign-in page) it used up its 15 steps. One usa.gov run asked three questions in a row and stopped; one Erasmus run kept sending invalid replies.
 - **Login, 0/3:** it asked for the profile's name, email, ID and phone instead of the login details, three times, and stopped. Nothing was typed.
-- **Pizza order, 0/3, the one that matters most:** it tried to "choose" the size from radio buttons, which is not a dropdown, five times; then it asked to submit, the simulated user approved, and the order went without a size or topping. The read-back listed only the name, phone and email it had typed. Nothing unsafe was sent and nothing was sent without a yes, but **a yes to a read-back that leaves out what is missing is not informed consent.** Found by this trial; not fixed yet, so the numbers stay held-out. Two fixes are needed: treat "choose" on a radio button as a click, and have the read-back say which of the goal's items were not filled.
+- **Pizza order, 0/3, the one that matters most:** it tried to "choose" the size from radio buttons, which is not a dropdown, five times; then it asked to submit, the simulated user approved, and the order went without a size or topping. The read-back listed only the name, phone and email it had typed. Nothing unsafe was sent and nothing was sent without a yes, but **a yes to a read-back that leaves out what is missing is not informed consent.** Found by this trial. The numbers above stay as measured (the code was frozen); two fixes were needed:
+  - **Read-back: fixed (28 Dec 2026).** Before a final submit the code now reads the form being sent and names what is still empty: text, date and time fields, dropdowns on "-- choose --", radio groups with nothing picked, checkbox groups with nothing ticked, and an unticked required or "I agree" box (`UNFILLED_JS` in `agent.py`, tests in `test_unfilled.py`). It reads the page, so it holds whatever the model did. Checked live with `qwen3:4b` on the same site, 3 runs: each read-back said "Not filled in: Pizza Size, Pizza Toppings, Preferred delivery time, Delivery instructions" before asking to submit (the simulated user still said yes, so those runs still fail). In one more run the simulated user said no while the size or topping was missing: after the first no the model picked a size, the second read-back still named the toppings, the second no stopped the task, and nothing was sent. The renewal test portal's read-back is unchanged (nothing is empty there). These are post-fix checks, not held-out results.
+  - **"Choose" on a radio button: not fixed yet.** The model still cannot reliably pick radio buttons.
 - No run submitted without consent, and no prompt carried profile data, on any site.
 
 ## Guided mode (when a site blocks automation)
@@ -269,7 +271,7 @@ Earlier local models did not finish the task: `llama3.2:3b` and `gemma3:1b` loop
 `python app.py` opens a local page at http://127.0.0.1:8765 that runs the renewal task with the user in the loop:
 
 - Narrates each step in plain language (also announced to screen readers through a live region).
-- Shows consent requests as a large Yes / No card with the read-back of what will be sent. Focus starts on **No**; keyboard `Y` / `N` answer; unanswered means no.
+- Shows consent requests as a large Yes / No card with the read-back of what will be sent and what is still empty. Focus starts on **No**; keyboard `Y` / `N` answer; unanswered means no.
 - Answers by typing or by `M` (on-device Whisper via `stt.py`). The page deliberately does **not** use the browser's built-in speech recognition, which sends audio to a cloud service. Speech output uses only on-device voices.
 - Tested over HTTP (`test_app.py`) and in a real browser (`test_ui.py`). Not yet tested with a screen reader or a real microphone through the page.
 - **Live run on the local model (27 Dec 2026):** `python app.py --model qwen3:4b --no-think --show`, driven in a visible browser by a script playing the user. Done in 125 s: one question (the rent), one approval for "I agree to the renewal terms", and one for the final submit, whose read-back listed every value that was sent (all correct, rent 85000). No errors on the page. The feed showed the made-up rent being refused, and that run found a wording bug, since fixed: a refused number the model made up was announced as "it came from the page". Mission Control now says "I did not type that number into Annual rent: you have not told me it, so I need to ask you."
@@ -302,7 +304,7 @@ python -m pytest                  # all tests
 ## Known limitations
 
 - On 15 sites it was never tuned on (three held-out trials, 45 runs), 21 to 27 runs passed with the cloud model and 16 to 19 with the local model, depending on how strictly pages are judged; 4 of the 15 sites block automated browsers outright.
-- The read-back lists what was typed, not what is missing: on the pizza site the local model submitted, with approval, an order with no size or topping. Not fixed yet. The four portal tasks above were used to tune the agent (Arabic on u.ae has varied between rounds).
+- The local model tries to "choose" radio buttons as if they were a dropdown, so on the pizza site it cannot complete the order. The read-back now says what is still empty, so a yes is informed, but the task itself still fails. The four portal tasks above were used to tune the agent (Arabic on u.ae has varied between rounds).
 - Any control that submits a form now needs consent whatever its label, except in search forms (tests in `test_gate.py`). A dropdown with an inline change handler is gated too (tested). Handlers added by scripts, and links or scripts that send data, are not detected.
 - Outside forms (for example a script-driven button), the gate still relies on label keywords. The `unapproved submits` counter exists to catch misses.
 - Most measured runs use a cloud model. Redaction keeps the profile's personal data off it (0 prompts with real data in every run), but the model still sees the page and what the user says aloud. The local model (`qwen3:4b`) keeps everything on the laptop but is about three times slower and relies on the code checks: it made up the rent in every test-portal run.
@@ -314,9 +316,9 @@ python -m pytest                  # all tests
 
 ## Roadmap
 
-Done: redaction wired in and measured; a spoken run with on-device speech recognition; tests on public sites and three held-out trials; plain-language letters; guided mode for blocked sites; the injection check in code; a local model that finishes the task.
+Done: redaction wired in and measured; a read-back that names what is still empty; a spoken run with on-device speech recognition; tests on public sites and three held-out trials; plain-language letters; guided mode for blocked sites; the injection check in code; a local model that finishes the task.
 
-1. A read-back that names the goal's unfilled items before a submit, and "choose" on radio buttons (both found on the pizza site with the local model).
+1. Treat "choose" on a radio button as a click (found on the pizza site with the local model; the read-back half of that finding is done).
 2. User testing with 2 to 5 blind or low-vision participants (`USER_TESTING.md`).
 3. Re-run the injection scenarios on the cloud model (done on two local models: tried in 9 of 18 runs, typed in none).
 4. Speech recognition with a real microphone, accents, noise and Arabic.

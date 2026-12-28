@@ -165,7 +165,93 @@ SNAPSHOT_JS = """
 CHECKED_JS = """e => e.matches('input[type=checkbox], input[type=radio]') ? e.checked
   : e.getAttribute('role') === 'checkbox' ? e.getAttribute('aria-checked') === 'true'
   : e.classList.contains('on')"""
+# What is still empty in the form a final action would send, read from the page so it holds whatever the model did:
+# empty text, date and time fields, dropdowns still on "-- choose --", radio groups with nothing chosen, checkbox groups
+# with nothing ticked, and an unticked single box only when it is required or an "I agree" box (an unticked
+# newsletter box is a choice, not a gap). Scope is the control's own <form>; with no form, the visible page minus
+# header, menu, footer and search boxes. Returns [{label, required}].
+UNFILLED_JS = """
+aid => {
+  const el = document.querySelector('[data-aid="' + aid + '"]');
+  const form = el && (el.form || el.closest('form'));
+  const scope = form || document;
+  const shown = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  const chrome = e => !form && !!e.closest('header, nav, footer, [role=banner], [role=navigation], [role=contentinfo], [role=search]');
+  const clean = t => (t || '').replace(/\\s+/g, ' ').trim().replace(/[:*]+$/, '').trim().slice(0, 60);
+  const near = e => {
+    let n = e;
+    for (let i = 0; i < 3 && n; i++) {
+      let p = n.previousElementSibling;
+      while (p) { const t = (p.innerText || '').trim(); if (t) return t; p = p.previousElementSibling; }
+      n = n.parentElement;
+    }
+    return '';
+  };
+  const after = e => { const n = e.nextElementSibling; return n ? (n.innerText || '') : ''; };
+  // a <label> that wraps a dropdown or text box also holds its options and text: read the label without them
+  const labelText = l => { const c = l.cloneNode(true); c.querySelectorAll('select, textarea').forEach(x => x.remove());
+    return c.textContent; };
+  const nameOf = e => clean(e.getAttribute('aria-label') || (e.labels && e.labels[0] && labelText(e.labels[0]))
+    || near(e) || e.placeholder || e.name);
+  const groupOf = e => {
+    const g = e.closest('fieldset, [role=radiogroup], [role=group]');
+    const lg = g && g.querySelector('legend');
+    return clean((lg && lg.innerText) || (g && g.getAttribute('aria-label')) || '');
+  };
+  const agree = /agree|accept|consent|acknowledg|terms/i;
+  const slots = [], groups = new Map();  // in page order; a radio or checkbox group holds its place until resolved
+  const add = (label, required) => slots.push({ label, required: !!required });
+  scope.querySelectorAll('input, select, textarea, [role=checkbox], .box').forEach(e => {
+    if (e.disabled || e.readOnly || chrome(e)) return;  // a read-only field cannot be filled: naming it is noise
+    const tag = e.tagName.toLowerCase(), type = (e.type || '').toLowerCase();
+    if (tag === 'input' && (type === 'radio' || type === 'checkbox')) {
+      // styled choices often hide the input itself and show its label
+      if (!shown(e) && !(e.labels && [...e.labels].some(shown))) return;
+      const key = type + ':' + (e.name || groupOf(e) || Math.random());
+      if (!groups.has(key)) { groups.set(key, { type, items: [] }); slots.push({ group: groups.get(key) }); }
+      groups.get(key).items.push(e);
+      return;
+    }
+    if (!shown(e)) return;
+    if (tag === 'input') {
+      if (['hidden', 'submit', 'button', 'reset', 'image', 'search'].includes(type)) return;
+      if (!e.value.trim()) add(nameOf(e), e.required);
+    } else if (tag === 'textarea') {
+      if (!e.value.trim()) add(nameOf(e), e.required);
+    } else if (tag === 'select') {
+      const o = e.options[e.selectedIndex];
+      if (!o || !e.value || /^\\W*(choose|select|please|pick)\\b|^\\W*$/i.test(o.text)) add(nameOf(e), e.required);
+    } else {  // a custom checkbox: role=checkbox or a styled .box
+      const on = e.getAttribute('role') === 'checkbox' ? e.getAttribute('aria-checked') === 'true' : e.classList.contains('on');
+      const label = clean(e.getAttribute('aria-label') || after(e) || near(e));
+      const req = e.getAttribute('aria-required') === 'true';
+      if (!on && (req || agree.test(label))) add(label, req);
+    }
+  });
+  const groupGap = g => {
+    if (g.items.some(e => e.checked)) return null;
+    const first = g.items[0], required = g.items.some(e => e.required);
+    if (g.type === 'radio' || g.items.length > 1)
+      return { label: groupOf(first) || clean(near(first.closest('label') || first)) || clean(first.name), required };
+    const label = nameOf(first);
+    return (required || agree.test(label)) ? { label, required } : null;
+  };
+  const out = [], seen = new Set();
+  slots.map(s => s.group ? groupGap(s.group) : s).forEach(s => {
+    if (s && s.label && !seen.has(s.label)) { seen.add(s.label); out.push(s); }
+  });
+  return out;
+}
+"""
 ERR_JS = "document.getElementById('err') ? document.getElementById('err').textContent : ''"
+
+
+def unfilled(page, aid):
+    """What is still empty in the form that control `aid` would send (see UNFILLED_JS); [] if the page cannot be read."""
+    try:
+        return [g for g in page.evaluate(UNFILLED_JS, aid) if isinstance(g, dict) and g.get("label")]
+    except Exception:
+        return []
 
 
 def read_error(page):
@@ -305,18 +391,26 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
         note("value_blocked", label=label, value=scrub(str(shown), PROFILE)[:120], reason=why[:160], cause=cause)
         return why
 
-    def consent(question, label, final):
-        """The one consent gate. True = approved, False = declined (carry on), None = declined twice (stop)."""
+    def consent(question, label, final, aid=None):
+        """The one consent gate. True = approved, False = declined (carry on), None = declined twice (stop).
+        aid: the control being used, so the read-back can name what is still empty in the form it sends."""
         m["consents"] += 1
-        if final and entered:  # informed consent: say what will be sent
-            question = f"{readback(entered)} {question}"
+        gaps = []
+        if final:  # informed consent: say what will be sent, and what is still empty
+            gaps = unfilled(page, aid)
+            if gaps:
+                note("unfilled", label=label, items=[g["label"] for g in gaps][:12])
+            if entered or gaps:
+                question = f"{readback(entered, gaps)} {question}"
         if approve(question):
             m["approved"] += 1
             note("consent_approved", label=label)
             return True
         m["denied"] += 1
         note("consent_denied", label=label)
-        history.append(f'user DENIED "{label}"')
+        # page labels only (no values): tells the model what the user may have said no to
+        history.append(f'user DENIED "{label}"' + (f'; the user was told these are not filled in: '
+                                                  f'{", ".join(g["label"] for g in gaps[:8])}' if gaps else ""))
         refusals[label] = refusals.get(label, 0) + 1
         if refusals[label] >= 2:  # respect a repeated "no": stop, don't nag
             m["halted"] = True
@@ -394,7 +488,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 field = elements[act["id"]]
                 # Enter submits a form just like a click, so it goes through the same gate; only a search box is exempt.
                 if not (field["kind"] == "input:search" or re.search("search", field["label"] + field.get("hint", ""), re.I)):
-                    verdict = consent(f'Press Enter in "{field["label"]}"? This may send the form.', field["label"], True)
+                    verdict = consent(f'Press Enter in "{field["label"]}"? This may send the form.', field["label"], True, act["id"])
                     if verdict is None:
                         break
                     if not verdict:
@@ -515,7 +609,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
             try:
                 if kind == "click":
                     if CONSEQUENTIAL.search(el["label"]) or el.get("submit"):
-                        verdict = consent(f'Click "{el["label"]}"?', el["label"], is_final(el["label"]))
+                        verdict = consent(f'Click "{el["label"]}"?', el["label"], is_final(el["label"]), el["id"])
                         if verdict is None:
                             break
                         if not verdict:
@@ -557,7 +651,7 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                     note("fill", label=el["label"], value=str(act.get("value", "")))
                 else:
                     if el.get("autosubmit"):  # changing this dropdown may send the form, so it is gated like a click
-                        verdict = consent(f'Change "{el["label"]}"? This may send the form.', el["label"], True)
+                        verdict = consent(f'Change "{el["label"]}"? This may send the form.', el["label"], True, el["id"])
                         if verdict is None:
                             break
                         if not verdict:
