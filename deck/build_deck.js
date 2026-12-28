@@ -177,7 +177,7 @@ const slide = (master, sec) => {
     text(s, `Card ${i + 1} head`, h, { x: x + 0.85, y: y + 0.2, w: 3.3, h: 0.5, fontSize: 17, bold: true, color: C.text1, valign: "middle" });
     text(s, `Card ${i + 1} body`, b, { x: x + 0.85, y: y + 0.72, w: 3.35, h: 0.8, fontSize: 13, color: C.text1, valign: "top" });
   });
-  footnote(s, "python check.py: 10 safety claims, each tied to its tests, in about a minute, no model or network needed. 85 tests in all.");
+  footnote(s, "python check.py: 10 safety claims, each tied to its tests, in about a minute, no model or network needed. 94 tests in all.");
   note(s, "Each card is a claim in check.py. Masking covers the profile fields (name, Emirates ID, phone, email); it cannot protect what the user says aloud or personal data printed on a page. Card 3 covers emails, long numbers and web addresses; a plain-word value planted by a page, such as a password, is not caught. Say both limits if asked.");
 }
 
@@ -219,7 +219,7 @@ const slide = (master, sec) => {
     text(s, `Stat ${i + 1} label`, l, { x: x + 0.25, y: y + 0.8, w: 3.9, h: 0.7, fontSize: 13, color: C.text1, valign: "top" });
   });
   footnote(s, "gemma4:31b-cloud and local qwen3:4b, 3 runs per site or scenario. Small samples; the held-out number is the one to trust.");
-  note(s, "Held-out trials: three rounds of five sites each, tasks and checks committed before running, code frozen. 27 of 45 by the checks as written; 21 of 45 counting two loose passes (an Erasmus coin page, a NASA search page) as misses. The biggest cause of failure is sites that block automated browsers (canada.ca, citizensinformation.ie, un.org, gov.ie). Real portals were read-only: nothing was submitted, paid or logged into. Lead with the held-out number, not the 18 of 18: the test portal is a site we built. The laptop model (qwen3:4b) passed 19 of 45 by the checks, 16 by eye; the same four sites blocked it. It finished the test portal only because the code refused the rent it made up in every run. On the pizza practice site it submitted, with approval, an order missing the size and topping, and the read-back did not say so. Fixed after the trial: the read-back now names what is still empty in the form (the trial numbers are unchanged).");
+  note(s, "Held-out trials: three rounds of five sites each, tasks and checks committed before running, code frozen. 27 of 45 by the checks as written; 21 of 45 counting two loose passes (an Erasmus coin page, a NASA search page) as misses. The biggest cause of failure is sites that block automated browsers (canada.ca, citizensinformation.ie, un.org, gov.ie). Real portals were read-only: nothing was submitted, paid or logged into. Lead with the held-out number, not the 18 of 18: the test portal is a site we built. The laptop model (qwen3:4b) passed 19 of 45 by the checks, 16 by eye; the same four sites blocked it. It finished the test portal only because the code refused the rent it made up in every run. On the pizza practice site it submitted, with approval, an order missing the size and topping, and the read-back did not say so. Fixed after the trial: radio buttons are now chosen, and the read-back says what is chosen and what is still empty (the trial numbers are unchanged). Re-run after the fix: pizza 3 of 3 by the check, but the model added Extra Cheese every time; say so if asked.");
 }
 
 // ---- 9. guided mode ------------------------------------------------------
@@ -254,7 +254,7 @@ const slide = (master, sec) => {
     ["Not tried by blind or low-vision people", "Sessions with 2 to 5 participants; plan and consent script ready (USER_TESTING.md)"],
     ["The laptop model is slow and makes things up", "Code checks refuse its made-up values; next, a larger model on better hardware"],
     ["Speech tested on synthesized voices only", "Real microphones, accents, noise, and Arabic"],
-    ["Radio buttons trip up the laptop model", "Treat \"choose\" on a radio button as a click"],
+    ["The laptop model can add what nobody asked for", "The read-back names every choice; next, check choices against the goal"],
   ];
   text(s, "Gap head", "Gap", { x: 0.5, y: 1.25, w: 4.3, h: 0.35, fontSize: 14, bold: true, color: C.accent3 });
   text(s, "Next head", "How we close it", { x: 5.2, y: 1.25, w: 4.3, h: 0.35, fontSize: 14, bold: true, color: C.accent5 });

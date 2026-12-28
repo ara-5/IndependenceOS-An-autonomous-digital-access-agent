@@ -1,6 +1,6 @@
 # Demo video
 
-[demo.mp4](demo.mp4): 1920x1080, 2 minutes 48 seconds, narrated, captions burned in (also in [demo.srt](demo.srt)). Re-recorded on 27 December 2026 with the local model; closing card updated on 28 December 2026 (the read-back gap it listed is fixed, the radio-button gap replaces it).
+[demo.mp4](demo.mp4): 1920x1080, 2 minutes 48 seconds, narrated, captions burned in (also in [demo.srt](demo.srt)). Re-recorded on 27 December 2026 with the local model; closing card updated on 28 December 2026 (the read-back and radio-button gaps are fixed; the open gap it now lists is the model adding choices nobody asked for).
 
 ## What is real and what is not
 

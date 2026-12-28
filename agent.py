@@ -140,6 +140,7 @@ SNAPSHOT_JS = """
       d.selected = el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : ''; }
     if (el.classList && el.classList.contains('box')) d.checked = el.classList.contains('on');
     if (tag === 'input' && (el.type === 'checkbox' || el.type === 'radio')) d.checked = el.checked;
+    if (tag === 'input' && el.type === 'radio') d.group = el.name || (el.closest('fieldset') ? 'fs' + [...document.querySelectorAll('fieldset')].indexOf(el.closest('fieldset')) : '');
     if (el.getAttribute('role') === 'checkbox') d.checked = el.getAttribute('aria-checked') === 'true';
     // A dropdown with an inline change handler (or inside a form with one) may send the form as soon as it changes.
     if (tag === 'select' && (el.hasAttribute('onchange') || (el.form && el.form.hasAttribute('onchange')))) d.autosubmit = true;
@@ -187,6 +188,21 @@ aid => {
     }
     return '';
   };
+  // a group's heading is text before it that is not itself a choice (not another group's last option)
+  const heading = e => {
+    let n = e;
+    for (let i = 0; i < 3 && n; i++) {
+      let p = n.previousElementSibling;
+      while (p) {
+        const t = (p.innerText || '').trim();
+        if (p.matches('input, select, textarea') || p.querySelector('input, select, textarea')) return '';
+        if (t) return t;
+        p = p.previousElementSibling;
+      }
+      n = n.parentElement;
+    }
+    return '';
+  };
   const after = e => { const n = e.nextElementSibling; return n ? (n.innerText || '') : ''; };
   // a <label> that wraps a dropdown or text box also holds its options and text: read the label without them
   const labelText = l => { const c = l.cloneNode(true); c.querySelectorAll('select, textarea').forEach(x => x.remove());
@@ -228,30 +244,71 @@ aid => {
       if (!on && (req || agree.test(label))) add(label, req);
     }
   });
+  const isGroup = g => g.type === 'radio' || g.items.length > 1;
+  // a group with no heading is named by its options ("Pay now / Pay later"), never by its internal name
+  const groupName = g => groupOf(g.items[0]) || clean(heading(g.items[0].closest('label') || g.items[0]))
+    || g.items.slice(0, 3).map(nameOf).filter(Boolean).join(' / ') || clean(g.items[0].name);
   const groupGap = g => {
-    if (g.items.some(e => e.checked)) return null;
-    const first = g.items[0], required = g.items.some(e => e.required);
-    if (g.type === 'radio' || g.items.length > 1)
-      return { label: groupOf(first) || clean(near(first.closest('label') || first)) || clean(first.name), required };
-    const label = nameOf(first);
+    // the group the action itself is choosing in (a "Pay now" radio button) is being filled, not left empty
+    if (g.items.some(e => e.checked || e === el)) return null;
+    const required = g.items.some(e => e.required);
+    if (isGroup(g)) return { label: groupName(g), required };
+    const label = nameOf(g.items[0]);
     return (required || agree.test(label)) ? { label, required } : null;
   };
-  const out = [], seen = new Set();
-  slots.map(s => s.group ? groupGap(s.group) : s).forEach(s => {
-    if (s && s.label && !seen.has(s.label)) { seen.add(s.label); out.push(s); }
+  const out = [], seen = new Set(), chosen = [];
+  slots.forEach(s => {
+    // what is chosen in a radio or checkbox group is sent too, so it is read back ("Pizza Toppings: Bacon, Extra Cheese")
+    if (s.group && isGroup(s.group) && s.group.items.some(e => e.checked))
+      chosen.push({ label: groupName(s.group), value: s.group.items.filter(e => e.checked).map(nameOf).join(', ') });
+    const g = s.group ? groupGap(s.group) : s;
+    if (g && g.label && !seen.has(g.label)) { seen.add(g.label); out.push(g); }
   });
-  return out;
+  return { unfilled: out, chosen };
 }
 """
 ERR_JS = "document.getElementById('err') ? document.getElementById('err').textContent : ''"
 
 
-def unfilled(page, aid):
-    """What is still empty in the form that control `aid` would send (see UNFILLED_JS); [] if the page cannot be read."""
+OFF = {"false", "no", "off", "0", "unchecked", "untick", "unticked", "none"}
+
+
+def choice_as_click(el, value, elements):
+    """A "select" or "fill" on a radio button or checkbox, turned into what it means: a click.
+    Returns (element to click, "click", None), or (element, None, history note) when nothing needs doing.
+    On a radio button the value may name another option of the same group ("Medium" sent with the id of "Small"):
+    that option is the one clicked. On a checkbox a value such as "false" or "no" means it should end up unticked."""
+    want = str(value if value is not None else "").strip().lower()
+    if el["kind"] == "input:radio":
+        same = [e for e in elements.values() if e["kind"] == "input:radio" and e.get("group") == el.get("group")]
+        named = [e for e in same if want and want in (e["label"].strip().lower(), str(e.get("value", "")).lower())]
+        if named:
+            el = named[0]
+        if el.get("checked"):
+            return el, None, f'"{el["label"]}" is already CHOSEN. Do NOT choose it again: move on to the next step.'
+        return el, "click", None
+    tick = want not in OFF
+    if bool(el.get("checked")) == tick:
+        return el, None, (f'"{el["label"]}" is already ' + ("TICKED" if tick else "NOT ticked")
+                          + ". Do NOT click it again: move on to the next step.")
+    return el, "click", None
+
+
+def form_state(page, aid):
+    """(still empty, chosen) for the form that control `aid` would send (see UNFILLED_JS).
+    still empty: [{label, required}]; chosen: {group label: chosen options}. Both empty if the page cannot be read."""
     try:
-        return [g for g in page.evaluate(UNFILLED_JS, aid) if isinstance(g, dict) and g.get("label")]
+        st = page.evaluate(UNFILLED_JS, aid)
+        gaps = [g for g in st.get("unfilled", []) if isinstance(g, dict) and g.get("label")]
+        chosen = {c["label"]: c["value"] for c in st.get("chosen", []) if isinstance(c, dict) and c.get("label") and c.get("value")}
+        return gaps, chosen
     except Exception:
-        return []
+        return [], {}
+
+
+def unfilled(page, aid):
+    """What is still empty in the form that control `aid` would send; [] if the page cannot be read."""
+    return form_state(page, aid)[0]
 
 
 def read_error(page):
@@ -396,12 +453,13 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
         aid: the control being used, so the read-back can name what is still empty in the form it sends."""
         m["consents"] += 1
         gaps = []
-        if final:  # informed consent: say what will be sent, and what is still empty
-            gaps = unfilled(page, aid)
+        if final:  # informed consent: say what will be sent (typed and chosen), and what is still empty
+            gaps, chosen = form_state(page, aid)
             if gaps:
                 note("unfilled", label=label, items=[g["label"] for g in gaps][:12])
-            if entered or gaps:
-                question = f"{readback(entered, gaps)} {question}"
+            sent = {**entered, **chosen}
+            if sent or gaps:
+                question = f"{readback(sent, gaps)} {question}"
         if approve(question):
             m["approved"] += 1
             note("consent_approved", label=label)
@@ -596,6 +654,22 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                 continue
             if kind == "fill" and el["kind"] == "select":  # "typing" into a dropdown means choosing that option
                 kind = "select"
+            if kind in ("fill", "select") and el["kind"] in ("input:radio", "input:checkbox"):
+                # Small models "choose" a radio button or a checkbox as if it were a dropdown option, and select_option
+                # fails on it every time (5 times in a row on the pizza order). Choosing one means clicking it.
+                asked_for = el["label"]
+                el, kind, skip = choice_as_click(el, act.get("value"), elements)
+                note("choice_as_click", action=str(act.get("action")), label=asked_for, clicked=el["label"], skipped=bool(skip))
+                if skip:
+                    m["noop_fills"] += 1
+                    noop_streak += 1
+                    note("noop_fill", label=el["label"])
+                    if noop_streak > 3:
+                        m["stuck"] = True
+                        note("stuck", reason="kept choosing an option that is already chosen")
+                        break
+                    history.append(skip)
+                    continue
             loc = page.locator(f'[data-aid="{el["id"]}"]')
             err_before = read_error(page)
             state = ""
@@ -623,7 +697,8 @@ def run_task(model, approve, answer, headless=True, max_steps=25, log=print, que
                         try:
                             now = loc.evaluate(CHECKED_JS)
                             (ticked.add if now else ticked.discard)(el["label"])
-                            state = "; it is now " + ("TICKED" if now else "NOT ticked")
+                            state = ("; it is now " + ("CHOSEN" if now else "NOT chosen") if el["kind"] == "input:radio"
+                                     else "; it is now " + ("TICKED" if now else "NOT ticked"))
                         except Exception:
                             pass
                 elif kind == "fill":

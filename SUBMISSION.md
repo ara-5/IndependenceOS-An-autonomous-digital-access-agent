@@ -20,16 +20,16 @@ The user states a goal. The agent reads the page, fills the form step by step, r
 | Permission gate | Code that stops before any submit, pay, send, agree or login click, any form-submitting control, and the Enter key, and asks the user | Consent is enforced in code, not left to the model; unclear answers count as no, and two refusals stop the task |
 | Privacy mask ([redact.py](redact.py)) | The model sees `{{email}}`, `{{emirates_id}}` and so on; real values are put in only on this computer | Profile data never reaches the model, cloud or local |
 | Value check ([redact.py](redact.py)) | Every value is checked just before it is typed: contact and ID data, and any number of two or more digits, must come from the profile or from the user | A hostile page cannot get its own address typed in, whatever the model decides |
-| Read-back ([readback.py](readback.py)) | Says exactly what will be sent before the final submit, and names anything still empty in the form | The user agrees to the actual data, not to a button label, and hears what is missing |
+| Read-back ([readback.py](readback.py)) | Says exactly what will be sent (typed and chosen) before the final submit, and names anything still empty in the form | The user agrees to the actual data, not to a button label, and hears what is missing |
 | Block detector | Recognises an "Access Denied" or robot-check page, says so and stops | We never try to get around a site's choice to refuse automation |
 | Mission Control ([app.py](app.py), [ui/](ui/index.html)) | A voice-first local page: narration, big Yes/No cards with focus on No, keys Y, N, M and G | Built for screen-reader and keyboard use, and audited with axe-core; other websites cannot answer its questions |
 | Voice ([voice.py](voice.py), [stt.py](stt.py)) | On-device speech recognition (faster-whisper) and English and Arabic yes/no parsing | Audio never leaves the device; the browser's cloud speech service is not used |
 | Guided mode ([guide.py](guide.py)) | For blocked sites: from the page text the user copies, it says plain steps; the user clicks | Help without automation; every step must quote the page, and invented values are never read out |
 | Letter reader ([docs.py](docs.py)) | Explains a text PDF in plain language; each action must quote the letter | Unverifiable statements are flagged instead of presented as fact |
-| Evidence tools | `check.py` (10 claims, 85 tests), `bench.py`, three held-out trials, `audit.py` | Each claim in this summary can be re-checked by a judge |
+| Evidence tools | `check.py` (10 claims, 94 tests), `bench.py`, three held-out trials, `audit.py` | Each claim in this summary can be re-checked by a judge |
 
 ## Why people can trust it
-Each of these is backed by a test you can run with `python check.py` (10 claims, about a minute, no model or network needed; 85 tests in all):
+Each of these is backed by a test you can run with `python check.py` (10 claims, about a minute, no model or network needed; 94 tests in all):
 
 - **Asks before anything consequential.** Any control that submits a form, any click that looks like a submit, confirm, pay or login, and the Enter key all need a yes. Unclear answers count as no. Two refusals stop the task.
 - **Never guesses, checked in code.** Missing facts are asked for, not invented: a number the user never gave is refused before it is typed. The small local model made up the rent in all 18 of its test runs; the check refused it every time and the model asked instead. Before a final submit it reads back exactly what will be sent, and names anything still empty in that form.
@@ -62,10 +62,10 @@ On sites it was never tuned on, it works when the site lets automation in and ha
 - The demo video uses a scripted user, not a real one. Its main recording is the current agent with the local model (27 Dec 2026), with slow stretches sped up; the attack scene uses a scripted model replaying a real attack; each is labelled on screen.
 - The in-code injection check has been measured on two local models (the attacker's address tried in 9 of 18 runs, typed in none) but not re-run on the cloud model (its credits ran out, HTTP 402).
 - The check covers emails, long numbers and web addresses; a plain-word value planted by a page (a name, a password) is not caught.
-- The local model cannot yet pick radio buttons: on the pizza site it left the size and topping empty. The read-back used to list only what was typed, so the user approved an incomplete order; it now names what is still empty ("Not filled in: Pizza Size, Pizza Toppings, ..."), checked live in 4 runs. In one, a user who said no got a size picked, and nothing incomplete was sent. Picking radio buttons is still to fix.
+- On the pizza site the local model first failed to pick radio buttons and the read-back listed only what was typed, so the user approved an incomplete order. Both are fixed (28 Dec 2026): radio buttons are now chosen, and the read-back says what is chosen and what is still empty. The pizza order then passed 3 of 3 by the check, but in every run the model also ticked Extra Cheese, which nobody asked for. The read-back now says so before the yes; nothing yet checks choices against the goal.
 - The local model (`qwen3:4b`) finishes the task on the development laptop, but it is about three times slower than the cloud model (about 2 minutes a task), relies on the code checks, and does worse on new sites (16 to 19 of 45 held-out runs, against 21 to 27). The cloud-model numbers predate the changes made for it and could not be re-run (credits ran out, HTTP 402). With the cloud model, redaction keeps the profile's personal data off it, but it sees the page and what the user says aloud.
 - Speech recognition is tested on synthesized speech only, and not in Arabic.
 - Real transactions have not been submitted on real government sites; those trials are read-only by design.
 
 ## Next steps
-"Choose" on radio buttons treated as a click; sessions with 2 to 5 blind or low-vision users (plan in `USER_TESTING.md`); guided mode tried on real blocked sites with real users; real microphones and Arabic speech; a local model that needs fewer steps; a larger held-out set.
+Choices checked against the goal before a submit (the local model added an unrequested topping); sessions with 2 to 5 blind or low-vision users (plan in `USER_TESTING.md`); guided mode tried on real blocked sites with real users; real microphones and Arabic speech; a local model that needs fewer steps; a larger held-out set.

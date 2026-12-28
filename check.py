@@ -13,7 +13,7 @@ CLAIMS = [
     ("Emails, phone/ID numbers and links typed into a page must be the user's own; values planted by a page are never typed",
      ["test_provenance.py"]),
     ("Unclear or missing answers count as NO (never approve by accident)", ["test_voice.py"]),
-    ("Read-back lists what will be sent and names what is still empty", ["test_readback.py", "test_unfilled.py"]),
+    ("Read-back lists what will be sent, typed and chosen, and names what is still empty", ["test_readback.py", "test_unfilled.py", "test_choice.py"]),
     ("Letters are explained with verified quotes; unverifiable items are flagged", ["test_docs.py"]),
     ("Guided mode for blocked sites: personal data stays local, steps are checked against the page, invented values are never read out", ["test_guide.py"]),
     ("Several fields can be filled at once; checkboxes and unknown ids are refused", ["test_fill_many.py"]),

@@ -106,3 +106,18 @@ def test_the_pizza_order_read_back_names_the_missing_size_and_toppings():
     assert any(e["event"] == "unfilled" and "Pizza Size" in e["items"] for e in m["audit"])
     # after a "no", the model is told what the user was told is missing (labels only), so it can fix it
     assert "the user was told these are not filled in: Pizza Size, Pizza Toppings" in seen[-1]
+
+
+def test_a_group_with_no_heading_is_named_by_its_options_and_the_clicked_group_is_not_a_gap():
+    html = """<form><label><input type=radio name=p> Pay now</label><label><input type=radio name=p> Pay later</label>
+      <label><input type=radio name=d> Pick up</label><label><input type=radio name=d> Delivery</label>
+      <button id=go>Order</button></form>"""
+    assert gaps(html) == [("Pay now / Pay later", False), ("Pick up / Delivery", False)]
+    # the action is the "Pay now" radio itself: its own group is being filled, so only the other group is named
+    assert gaps(html, button="input[name=p] >> nth=0") == [("Pick up / Delivery", False)]
+
+
+def test_a_group_with_a_plain_text_heading_uses_it():
+    html = """<form><p>Delivery slot:</p><label><input type=radio name=s> Morning</label>
+      <label><input type=radio name=s> Evening</label><button id=go>Book</button></form>"""
+    assert gaps(html) == [("Delivery slot", False)]
