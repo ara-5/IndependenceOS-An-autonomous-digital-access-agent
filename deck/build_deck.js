@@ -177,7 +177,7 @@ const slide = (master, sec) => {
     text(s, `Card ${i + 1} head`, h, { x: x + 0.85, y: y + 0.2, w: 3.3, h: 0.5, fontSize: 17, bold: true, color: C.text1, valign: "middle" });
     text(s, `Card ${i + 1} body`, b, { x: x + 0.85, y: y + 0.72, w: 3.35, h: 0.8, fontSize: 13, color: C.text1, valign: "top" });
   });
-  footnote(s, "python check.py: 10 safety claims, each tied to its tests, in about a minute, no model or network needed. 110 tests in all.");
+  footnote(s, "python check.py: 10 safety claims, each tied to its tests, in about a minute, no model or network needed. 121 tests in all.");
   note(s, "Each card is a claim in check.py. Masking covers the profile fields (name, Emirates ID, phone, email); it cannot protect what the user says aloud or personal data printed on a page. Card 3 covers emails, long numbers, web addresses, and the words typed into name, username, password, passport and address fields (going by the field's label). A fake error demanding a different name: the local model tried it in 1 of 3 runs, typed it in none. Say both limits if asked.");
 }
 

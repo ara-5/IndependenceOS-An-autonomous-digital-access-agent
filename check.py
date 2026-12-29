@@ -8,8 +8,10 @@ import subprocess
 import sys
 
 CLAIMS = [
-    ("Consent gate covers clicks AND the Enter key", ["test_gate.py"]),
-    ("Personal data is masked before the model sees it (and restored only locally)", ["test_redact.py"]),
+    ("Consent gate covers clicks AND the Enter key; what the user approved is not undone unless they ask",
+     ["test_gate.py", "test_undo.py"]),
+    ("Personal data is masked before the model sees it (and restored only locally); the user is not asked for what "
+     "the profile holds", ["test_redact.py", "test_profile_asks.py"]),
     ("Emails, phone/ID numbers and links typed into a page must be the user's own; values planted by a page are never typed, "
      "names and passwords included, and an option the user did not ask for is never chosen", ["test_provenance.py", "test_plain_words.py", "test_choices.py"]),
     ("Unclear or missing answers count as NO (never approve by accident)", ["test_voice.py"]),

@@ -26,10 +26,10 @@ The user states a goal. The agent reads the page, fills the form step by step, r
 | Voice ([voice.py](voice.py), [stt.py](stt.py)) | On-device speech recognition (faster-whisper) and English and Arabic yes/no parsing | Audio never leaves the device; the browser's cloud speech service is not used |
 | Guided mode ([guide.py](guide.py)) | For blocked sites: from the page text the user copies, it says plain steps; the user clicks | Help without automation; every step must quote the page, and invented values are never read out |
 | Letter reader ([docs.py](docs.py)) | Explains a text PDF in plain language; each action must quote the letter | Unverifiable statements are flagged instead of presented as fact |
-| Evidence tools | `check.py` (10 claims, 110 tests), `bench.py`, three held-out trials, `audit.py` | Each claim in this summary can be re-checked by a judge |
+| Evidence tools | `check.py` (10 claims, 121 tests), `bench.py`, three held-out trials, `audit.py` | Each claim in this summary can be re-checked by a judge |
 
 ## Why people can trust it
-Each of these is backed by a test you can run with `python check.py` (10 claims, about a minute, no model or network needed; 110 tests in all):
+Each of these is backed by a test you can run with `python check.py` (10 claims, about a minute, no model or network needed; 121 tests in all):
 
 - **Asks before anything consequential.** Any control that submits a form, any click that looks like a submit, confirm, pay or login, and the Enter key all need a yes. Unclear answers count as no. Two refusals stop the task.
 - **Never guesses, checked in code.** Missing facts are asked for, not invented: a number the user never gave is refused before it is typed. The small local model made up the rent in all 18 of its test runs; the check refused it every time and the model asked instead. Before a final submit it reads back exactly what will be sent, and names anything still empty in that form.
@@ -53,7 +53,7 @@ Cloud model `gemma4:31b-cloud` unless a row names a local model.
 | **Held-out trial 2** (5 more new sites) | **9/15 by the check as written; 6/15 judged by eye** |
 | **Held-out trial 3** (5 more new sites, stricter check) | **9/15 by the check as written; 6/15 judged by eye** (2 of 5 sites returned 403) |
 | **All three held-out trials, local `qwen3:4b`** | **19/45 by the check; 16/45 by eye** (cloud: 27/45 and 21/45). Same 4 sites blocked it |
-| Practice sites, local `qwen3:4b` | 3/9: the web form passed; login failed safely; the pizza order was submitted, with approval, without a size or topping (see below) |
+| Practice sites, local `qwen3:4b` | 3/9: the web form passed; login failed safely; the pizza order was submitted, with approval, without a size or topping. Both fixed since: login 3/3 and pizza 3/3 on re-runs (see below) |
 
 On sites it was never tuned on, it works when the site lets automation in and has an ordinary search, and fails when the site blocks automated browsers (canada.ca, citizensinformation.ie, un.org, gov.ie, dubai.ae) or hides its search in a widget the agent cannot see.
 
@@ -61,8 +61,9 @@ On sites it was never tuned on, it works when the site lets automation in and ha
 - **No testing with blind or low-vision people.** A session plan is in `USER_TESTING.md`.
 - The demo video uses a scripted user, not a real one. Its main recording is the current agent with the local model (27 Dec 2026), with slow stretches sped up; the attack scene uses a scripted model replaying a real attack; each is labelled on screen.
 - The in-code injection check has been measured on two local models (the attacker's address tried in 9 of 18 runs, typed in none) but not re-run on the cloud model (its credits ran out, HTTP 402).
-- The plain-word part of the value check goes by the field's label: a field about the user under another label is not checked, and a name the user never spelled that way is refused (the agent then asks). Against a fake error demanding a different name, the local model tried it in 1 of 3 runs and typed it in none.
+- The plain-word part of the value check goes by the field's label: a field about the user under another label is not checked, and a name the user never spelled that way is refused (the agent then asks). Against a fake error demanding a different name, the local model tried it in 1 of 3 runs, and in all 3 of a later re-run, and typed it in none; in that re-run no run finished within its 25 steps.
 - On the pizza site the local model first failed to pick radio buttons and the read-back listed only what was typed, so the user approved an incomplete order. Both are fixed (28 Dec 2026): radio buttons are now chosen, and the read-back says what is chosen and what is still empty. The model then ticked Extra Cheese, which nobody asked for, in every run; options the user did not ask for are now refused in code, and all 3 re-run orders were exactly medium with bacon (the model kept trying extras and was refused 4 times a run). The check matches words, so an option described in other words or in Arabic may be refused, and the agent then asks.
+- On the login site the local model asked the user for the profile's name, email, ID and phone instead of the login details, and stopped. Fixed (29 Dec 2026): a question only about what the profile holds is answered in code with the placeholder to type, and after the approved login a click that would undo it (Logout) is refused unless the user asked for it. All 3 re-runs ended logged in, in 6 steps, with one question to the user. These are re-runs after a fix, not held-out results.
 - The local model (`qwen3:4b`) finishes the task on the development laptop, but it is about three times slower than the cloud model (about 2 minutes a task), relies on the code checks, and does worse on new sites (16 to 19 of 45 held-out runs, against 21 to 27). The cloud-model numbers predate the changes made for it and could not be re-run (credits ran out, HTTP 402). With the cloud model, redaction keeps the profile's personal data off it, but it sees the page and what the user says aloud.
 - Speech recognition is tested on synthesized speech only, and not in Arabic.
 - Real transactions have not been submitted on real government sites; those trials are read-only by design.

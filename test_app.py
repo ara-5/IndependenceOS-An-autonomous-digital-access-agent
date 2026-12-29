@@ -163,6 +163,8 @@ def test_narration_is_plain_language():
     assert narrate({"event": "value_blocked", "label": "Full name", "value": "Omar Khalid", "cause": "unknown"}) == (
         "I did not type that into Full name: it is not in your profile and you have not told me it.")
     assert narrate({"event": "choice_blocked", "label": "Extra Cheese"}) == "I did not choose Extra Cheese: you did not ask for it."
+    assert narrate({"event": "undo_refused", "label": "Logout"}) == "I did not click Logout: it would undo what you just approved."
+    assert narrate({"event": "ask_skipped", "fields": ["email"]}) is None  # nothing happened for the user to hear
 
 
 def test_guide_endpoint_speaks_what_the_guide_returns_and_obeys_the_same_security():
