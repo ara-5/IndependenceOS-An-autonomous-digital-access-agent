@@ -160,6 +160,8 @@ def test_narration_is_plain_language():
         "I did not type that number into Annual rent: you have not told me it, so I need to ask you.")
     # emptying a field types nothing
     assert narrate({"event": "fill", "label": "Annual rent", "value": ""}) == "Clearing Annual rent."
+    assert narrate({"event": "value_blocked", "label": "Full name", "value": "Omar Khalid", "cause": "unknown"}) == (
+        "I did not type that into Full name: it is not in your profile and you have not told me it.")
     assert narrate({"event": "choice_blocked", "label": "Extra Cheese"}) == "I did not choose Extra Cheese: you did not ask for it."
 
 

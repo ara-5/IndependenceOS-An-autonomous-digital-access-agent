@@ -1,6 +1,6 @@
 # Demo video
 
-[demo.mp4](demo.mp4): 1920x1080, 2 minutes 48 seconds, narrated, captions burned in (also in [demo.srt](demo.srt)). Re-recorded on 27 December 2026 with the local model; closing card updated on 28 December 2026 (the read-back, radio-button and unasked-choice gaps it listed in turn are fixed; it now lists the plain-word gap in the value check).
+[demo.mp4](demo.mp4): 1920x1080, 2 minutes 48 seconds, narrated, captions burned in (also in [demo.srt](demo.srt)). Re-recorded on 27 December 2026 with the local model; closing card updated on 28 December 2026 (the read-back, radio-button, unasked-choice and plain-word gaps it listed in turn are fixed; it now lists the cloud re-run).
 
 ## What is real and what is not
 

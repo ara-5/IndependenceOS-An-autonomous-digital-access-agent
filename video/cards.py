@@ -46,7 +46,7 @@ CARDS = {
 <tr><td style="width:50%">No tests with blind or low-vision people</td><td class="gold">Sessions with 2 to 5 participants</td></tr>
 <tr><td>The laptop model is slow and relies on the code checks</td><td class="gold">A larger local model, better hardware</td></tr>
 <tr><td>Speech tested on synthetic voices only</td><td class="gold">Real microphones, accents, Arabic</td></tr>
-<tr><td>A planted name or password is not caught</td><td class="gold">Extend the value check to plain words</td></tr>
+<tr><td>Cloud-model results predate the newest checks</td><td class="gold">Re-run them when credits return</td></tr>
 </table><div class="gold" style="font-size:38px;margin-top:60px">Open source: github.com/ara-5/IndependenceOS-An-autonomous-digital-access-agent</div></main>"""),
 }
 

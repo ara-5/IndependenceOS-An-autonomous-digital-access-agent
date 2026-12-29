@@ -37,6 +37,7 @@ def narrate(ev):
         "value_blocked": {
             "missing": f"I did not type into {label}: that information is not in your profile, so I need to ask you.",
             "invented": f"I did not type that number into {label}: you have not told me it, so I need to ask you.",
+            "unknown": f"I did not type that into {label}: it is not in your profile and you have not told me it.",
         }.get(cause, f"I did not type that into {label}: it came from the page, not from you or your profile."),
     }.get(e)
 

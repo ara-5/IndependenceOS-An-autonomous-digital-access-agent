@@ -79,6 +79,6 @@ def test_repeating_the_same_fill_many_is_told_to_move_on_then_stops(tmp_path):
 
 
 def test_one_turn_re_sending_several_filled_fields_is_not_stuck(tmp_path):
-    both = {"action": "fill_many", "fields": [{"id": 0, "value": "A"}, {"id": 1, "value": "B"}]}
+    both = {"action": "fill_many", "fields": [{"id": 0, "value": "Amira"}, {"id": 1, "value": "B"}]}
     m = run(tmp_path, [both, both, {"action": "done"}])  # 2 no-op fields in ONE turn must count once
     assert m["stuck"] is False and m["noop_fills"] == 1

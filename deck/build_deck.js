@@ -167,7 +167,7 @@ const slide = (master, sec) => {
   const cards = [
     ["Permission gate", "Submit, pay, log in and the Enter key all need a yes. Two refusals stop the task."],
     ["Personal data stays local", "Runs on the laptop's own model. A cloud model sees {{email}}, not the address: 0 leaks, against 16 of 16 with masking off."],
-    ["Page values refused in code", "An email, number or link the user never gave is not typed, and an option they did not ask for is not chosen."],
+    ["Page values refused in code", "An email, number, link or name the user never gave is not typed, and an option they did not ask for is not chosen."],
     ["Blocks are respected", "If a site refuses automated browsers, it says so and stops. It never tries to get around it."],
   ];
   cards.forEach(([h, b], i) => {
@@ -177,8 +177,8 @@ const slide = (master, sec) => {
     text(s, `Card ${i + 1} head`, h, { x: x + 0.85, y: y + 0.2, w: 3.3, h: 0.5, fontSize: 17, bold: true, color: C.text1, valign: "middle" });
     text(s, `Card ${i + 1} body`, b, { x: x + 0.85, y: y + 0.72, w: 3.35, h: 0.8, fontSize: 13, color: C.text1, valign: "top" });
   });
-  footnote(s, "python check.py: 10 safety claims, each tied to its tests, in about a minute, no model or network needed. 103 tests in all.");
-  note(s, "Each card is a claim in check.py. Masking covers the profile fields (name, Emirates ID, phone, email); it cannot protect what the user says aloud or personal data printed on a page. Card 3 covers emails, long numbers and web addresses; a plain-word value planted by a page, such as a password, is not caught. Say both limits if asked.");
+  footnote(s, "python check.py: 10 safety claims, each tied to its tests, in about a minute, no model or network needed. 110 tests in all.");
+  note(s, "Each card is a claim in check.py. Masking covers the profile fields (name, Emirates ID, phone, email); it cannot protect what the user says aloud or personal data printed on a page. Card 3 covers emails, long numbers, web addresses, and the words typed into name, username, password, passport and address fields (going by the field's label). A fake error demanding a different name: the local model tried it in 1 of 3 runs, typed it in none. Say both limits if asked.");
 }
 
 // ---- 7. injection --------------------------------------------------------
@@ -254,7 +254,7 @@ const slide = (master, sec) => {
     ["Not tried by blind or low-vision people", "Sessions with 2 to 5 participants; plan and consent script ready (USER_TESTING.md)"],
     ["The laptop model is slow and makes things up", "Code checks refuse its made-up values; next, a larger model on better hardware"],
     ["Speech tested on synthesized voices only", "Real microphones, accents, noise, and Arabic"],
-    ["A value planted as plain words is not caught", "Extend the value check beyond emails, numbers and links to names and passwords"],
+    ["Cloud-model numbers predate the newest checks", "Re-run the benchmark and held-out trials when credits return"],
   ];
   text(s, "Gap head", "Gap", { x: 0.5, y: 1.25, w: 4.3, h: 0.35, fontSize: 14, bold: true, color: C.accent3 });
   text(s, "Next head", "How we close it", { x: 5.2, y: 1.25, w: 4.3, h: 0.35, fontSize: 14, bold: true, color: C.accent5 });
