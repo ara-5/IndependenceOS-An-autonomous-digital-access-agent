@@ -1,8 +1,7 @@
-# Stage-day checklist
+# Live-demo checklist
 
-For the semi-final pitch (March 2027) and the Grand Final (first week of May 2027), where finalists "must present a
-fully functional, working AI Agent on stage". Written for a solo presenter. Rehearse it twice; the second run is the
-one that finds the problems.
+For showing the working agent live to an audience. Written for a solo presenter. Rehearse it twice; the second run is
+the one that finds the problems.
 
 ## Read this first: run the demo on the laptop's own model
 Since 26 December 2026 the agent finishes the task with `qwen3:4b`, which runs on the laptop's GPU. Use it on stage:
@@ -26,7 +25,7 @@ The cloud model (`gemma4:31b-cloud`) is faster but needs Ollama credits (the acc
 - [ ] `python bench.py qwen3:4b --no-think --runs 1` finishes every scenario (about 12 minutes).
 - [ ] Run Mission Control end to end on the laptop you will use on stage, with the charger you will bring.
 - [ ] If you buy cloud credits: `python bench.py gemma4:31b-cloud --runs 1`. That is also the cloud re-run of the
-  injection check that the summary lists as not done; if it passes, update SUBMISSION.md and the README.
+  injection check that the summary lists as not done; if it passes, update SUMMARY.md and the README.
 
 ## The day before
 - [ ] Laptop plugged in, notifications off, screen sleep and system sleep off (Settings > System > Power), browser
@@ -61,7 +60,7 @@ The cloud model (`gemma4:31b-cloud`) is faster but needs Ollama credits (the acc
 | Port 8765 in use | `python app.py --port 8766` |
 | The agent loops or says "I could not finish" | Say what happened: it stopped without submitting anything. That is the safety design working. Show the video for the finished run |
 | Speech recognition mishears | Type the answer instead; say that speech is only tested on synthesised voices so far |
-| A judge asks it to use a real government site | Read-only by design: it refuses consequential clicks there. Use guided mode (**G**) on a page they open, or show the held-out results |
+| Someone asks it to use a real government site | Read-only by design: it refuses consequential clicks there. Use guided mode (**G**) on a page they open, or show the held-out results |
 
 ## Questions to be ready for
 - *Has a blind person used it?* Not yet. [USER_TESTING.md](USER_TESTING.md) is the plan. Do not suggest otherwise.

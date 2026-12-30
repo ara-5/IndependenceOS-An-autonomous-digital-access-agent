@@ -30,8 +30,7 @@ CARDS = {
     "title.png": (1080, """
 <main style="top:250px"><div class="orb"></div>
 <h1 style="font-size:110px;margin:50px 0 30px">IndependenceOS</h1>
-<div class="gold" style="font-size:46px">Finishes the online forms that shut people out,<br>and asks before anything that counts.</div>
-<div class="muted" style="font-size:32px;margin-top:70px">Best Societal AI Agent &nbsp;|&nbsp; Dubai AI Agents Championship</div></main>"""),
+<div class="gold" style="font-size:46px">Finishes the online forms that shut people out,<br>and asks before anything that counts.</div></main>"""),
     "stopped.png": (928, f"""<div class="still" style="background:#070b14"><img src="{(ROOT / 'docs_screenshot_stopped.png').as_uri()}" style="height:820px;max-width:none;max-height:none"></div>"""),
     "inject_page.png": (928, f"""<div class="still" style="background:#eef2f7"><img src="{(ROOT / 'deck' / 'img' / 'inject_error.png').as_uri()}" style="max-width:1300px"></div>"""),
     "results.png": (1080, """

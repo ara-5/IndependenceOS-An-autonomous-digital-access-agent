@@ -2,11 +2,9 @@
 
 An AI agent that completes essential online tasks for people who cannot use badly designed websites, starting with blind and low-vision users. The user states a goal, and the agent navigates the site, fills the forms, recovers from errors, and asks before doing anything consequential.
 
-Built for the Dubai Chamber of Digital Economy AI Agents Championship (Best Societal AI Agent).
-
 > **Status: working prototype, not yet tested with real users.** Safety behaviour (consent, redaction, injection defense) is covered by tests and benchmarks. Reliability on sites it was never tuned on is about 40 to 60% with the cloud model depending on how strictly pages are judged (three held-out trials, 45 runs; see below), mostly because many sites block automated browsers. It also runs entirely on the laptop with a small local model (`qwen3:4b`), which finishes the test-portal task but is slower and weaker on new sites (16 to 19 of the same 45 runs). The agent has not been tried by blind or low-vision people yet. All numbers come from small runs.
 
-**See it:** the [narrated demo video](video/demo.mp4) (under 3 minutes, recorded with the local model; [what in it is real](video/README.md)), the [pitch deck](deck/IndependenceOS_pitch.pdf), and [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user). For judges: [submission summary](SUBMISSION.md). For the pitch days: [STAGE.md](STAGE.md) (live-demo checklist; the demo runs on the laptop's own model, with no internet).
+**See it:** the [narrated demo video](video/demo.mp4) (under 3 minutes, recorded with the local model; [what in it is real](video/README.md)), the [pitch deck](deck/IndependenceOS_pitch.pdf), and [screenshots and recording](#screenshots-and-recording) of the voice-first app (a script plays the user). A short overview of the project and its evidence: [SUMMARY.md](SUMMARY.md). For a live demo: [STAGE.md](STAGE.md) (checklist; the demo runs on the laptop's own model, with no internet).
 
 ## The problem
 

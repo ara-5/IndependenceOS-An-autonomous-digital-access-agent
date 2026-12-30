@@ -1,4 +1,4 @@
-// Builds IndependenceOS_pitch.pptx. Every number comes from README.md / SUBMISSION.md; sources in COMPETITORS.md.
+// Builds IndependenceOS_pitch.pptx. Every number comes from README.md / SUMMARY.md; sources in COMPETITORS.md.
 // Run from deck/: python shots.py (once, for the images), then node build_deck.js
 const path = require("path");
 const pptxgen = require("pptxgenjs");
@@ -70,8 +70,7 @@ const slide = (master, sec) => {
   box(s, "Orb", { shape: pres.ShapeType.ellipse, x: 0.7, y: 1.05, w: 0.9, h: 0.9, fill: { color: C.accent2 } });
   text(s, "Title", "IndependenceOS", { x: 0.7, y: 2.1, w: 8.6, h: 1.0, fontFace: THEME.headFontFace, fontSize: 54, bold: true, color: C.background1 });
   text(s, "Tagline", "Finishes the online forms that shut people out, and asks before anything that counts.", { x: 0.7, y: 3.1, w: 8.4, h: 0.9, fontSize: 22, color: C.accent2 });
-  text(s, "Entrant", "Athira Anil Kumar", { x: 0.7, y: 4.08, w: 8.6, h: 0.4, fontSize: 18, bold: true, color: C.background1 });
-  text(s, "Category", "Best Societal AI Agent  |  Dubai AI Agents Championship", { x: 0.7, y: 4.55, w: 8.6, h: 0.4, fontSize: 14, color: C.background2 });
+  text(s, "Author", "Athira Anil Kumar", { x: 0.7, y: 4.08, w: 8.6, h: 0.4, fontSize: 18, bold: true, color: C.background1 });
   note(s, "Say your name, then one line: 'IndependenceOS lets a blind or low-vision person finish a government form that their screen reader cannot, and it never sends anything without their yes.' The gold circle is Mission Control's own 'orb'.");
 }
 
@@ -264,7 +263,7 @@ const slide = (master, sec) => {
     text(s, `Gap ${i + 1}`, g, { x: 0.7, y, w: 4.2, h: 0.66, fontSize: 14, bold: true, color: C.text1, valign: "middle" });
     text(s, `Next ${i + 1}`, n, { x: 5.2, y, w: 4.15, h: 0.66, fontSize: 13, color: C.text1, valign: "middle" });
   });
-  note(s, "Say this slide plainly; judges trust a stated limit more than a perfect score. Never say 'tested with blind users', 'works on any website', or 'secure' without the scope. The in-code injection check is measured on local models only; the cloud re-run waits for credits. Arabic: the agent reached the right u.ae page in Arabic, but speech recognition and the letter reader have not been tested in Arabic.");
+  note(s, "Say this slide plainly; people trust a stated limit more than a perfect score. Never say 'tested with blind users', 'works on any website', or 'secure' without the scope. The in-code injection check is measured on local models only; the cloud re-run waits for credits. Arabic: the agent reached the right u.ae page in Arabic, but speech recognition and the letter reader have not been tested in Arabic.");
 }
 
 // ---- 11. model -----------------------------------------------------------
@@ -291,12 +290,13 @@ const slide = (master, sec) => {
 // ---- 12. roadmap ---------------------------------------------------------
 {
   const s = slide("CONTENT", "Plan");
-  s.addText("Roadmap to the Final", { placeholder: "title" });
-  const ms = [["Jan", "Submit prototype, deck and demo video"], ["Feb\u2013Mar", "Sessions with blind and low-vision users; fix what they find"],
-              ["Apr", "Real microphones and Arabic speech; re-run every benchmark"], ["May", "Live on stage at the Grand Final, with a real user if they agree"]];
-  const w = 9 / 4;
+  s.addText("Roadmap", { placeholder: "title" });
+  const ms = [["First", "Sessions with blind and low-vision users; fix what they find"],
+              ["Next", "Real microphones and Arabic speech; re-run every benchmark"],
+              ["Then", "A pilot on one real government form, with a real user if they agree"]];
+  const w = 9 / ms.length;
   ms.forEach(([m, t], i) => {
-    const x = 0.5 + i * w, last = i === 3;
+    const x = 0.5 + i * w, last = i === ms.length - 1;
     box(s, `Milestone ${m}`, { x: x + 0.05, y: 1.35, w: w - 0.1, h: 2.15, fill: { color: last ? C.text1 : C.background2 }, rectRadius: 0.1 });
     text(s, `Milestone ${m} month`, m, { x: x + 0.25, y: 1.5, w: w - 0.5, h: 0.5, fontSize: 22, bold: true, fontFace: THEME.headFontFace, color: last ? C.accent2 : C.accent1 });
     text(s, `Milestone ${m} text`, t, { x: x + 0.25, y: 2.1, w: w - 0.5, h: 1.3, fontSize: 14, color: last ? C.background1 : C.text1, valign: "top" });
@@ -304,7 +304,7 @@ const slide = (master, sec) => {
   box(s, "Ask panel", { x: 0.5, y: 3.75, w: 9, h: 1.0, fill: { color: C.accent2 }, rectRadius: 0.1 });
   text(s, "Ask", [{ text: "The ask: ", options: { bold: true } }, { text: "an introduction to a UAE organisation for blind and low-vision people for user testing, and a test copy of one real government form." }],
     { x: 0.8, y: 3.75, w: 8.4, h: 1.0, fontSize: 16, color: C.text1, valign: "middle" });
-  note(s, "Dates follow the published timeline: submission in January 2027, semi-finals Feb-Mar, finalists announced in March, Grand Final in the first week of May 2027. Adjust the ask to what you actually need. A real user on stage only with their informed consent.");
+  note(s, "Adjust the ask to what you actually need. A real user in a pilot only with their informed consent.");
 }
 
 // ---- 13. close -----------------------------------------------------------
@@ -313,7 +313,7 @@ const slide = (master, sec) => {
   box(s, "Orb", { shape: pres.ShapeType.ellipse, x: 0.7, y: 0.9, w: 0.6, h: 0.6, fill: { color: C.accent2 } });
   text(s, "Closing line", "Independence should not depend on how a website was built.", { x: 0.7, y: 1.7, w: 8.6, h: 1.6, fontFace: THEME.headFontFace, fontSize: 36, bold: true, color: C.background1 });
   text(s, "Repo link", "github.com/ara-5/IndependenceOS-An-autonomous-digital-access-agent", { x: 0.7, y: 3.8, w: 8.6, h: 0.4, fontSize: 15, color: C.accent2 });
-  note(s, "Close on the sentence, then stop talking. Offer the live demo and the repo. Confirm the repo is public (or share access) before you put this link in the submission.");
+  note(s, "Close on the sentence, then stop talking. Offer the live demo and the repo. Confirm the repo is public (or share access) before you share this link.");
 }
 
 (async () => {

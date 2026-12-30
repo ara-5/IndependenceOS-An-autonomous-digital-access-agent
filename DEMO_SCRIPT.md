@@ -45,7 +45,7 @@ Goal of the video: in two minutes, show that a person who cannot use a broken we
 - "Understands Arabic": voice recognition and the letter reader have not been tested in Arabic.
 - Any speed claim without saying a run takes about a minute.
 
-## If a judge asks
+## If someone asks
 
 - **Why not a screen reader?** A screen reader cannot repair a field that has no label or an error nobody can interpret. This works around the broken page and keeps the user in control.
 - **What if it clicks the wrong thing?** Consequential clicks need approval and are logged with timestamps; every run has an audit trail. The keyword-based gate can miss an oddly named button, which is why the "unapproved submit" counter exists, and it found a real gap (Login/Order) that we fixed.

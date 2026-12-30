@@ -1,6 +1,6 @@
-# IndependenceOS: submission summary
+# IndependenceOS: project summary
 
-**Entrant:** Athira Anil Kumar. **Category:** Best Societal AI Agent. **Repository:** https://github.com/ara-5/IndependenceOS-An-autonomous-digital-access-agent (MIT licence)
+**Author:** Athira Anil Kumar. **Repository:** https://github.com/ara-5/IndependenceOS-An-autonomous-digital-access-agent (MIT licence)
 
 **Pitch deck:** [deck/IndependenceOS_pitch.pdf](deck/IndependenceOS_pitch.pdf). **Demo video:** [video/demo.mp4](video/demo.mp4), under 3 minutes, recorded with the local model on the laptop, narrated with a synthetic voice; [what in it is real and what is scripted](video/README.md).
 
@@ -26,7 +26,7 @@ The user states a goal. The agent reads the page, fills the form step by step, r
 | Voice ([voice.py](voice.py), [stt.py](stt.py)) | On-device speech recognition (faster-whisper) and English and Arabic yes/no parsing | Audio never leaves the device; the browser's cloud speech service is not used |
 | Guided mode ([guide.py](guide.py)) | For blocked sites: from the page text the user copies, it says plain steps; the user clicks | Help without automation; every step must quote the page, and invented values are never read out |
 | Letter reader ([docs.py](docs.py)) | Explains a text PDF in plain language; each action must quote the letter | Unverifiable statements are flagged instead of presented as fact |
-| Evidence tools | `check.py` (10 claims, 121 tests), `bench.py`, three held-out trials, `audit.py` | Each claim in this summary can be re-checked by a judge |
+| Evidence tools | `check.py` (10 claims, 121 tests), `bench.py`, three held-out trials, `audit.py` | Each claim in this summary can be re-checked by anyone |
 
 ## Why people can trust it
 Each of these is backed by a test you can run with `python check.py` (10 claims, about a minute, no model or network needed; 121 tests in all):
